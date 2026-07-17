@@ -15,17 +15,36 @@
         <div class="browser-spacer"></div>
       </div>
     </div>
-    <!-- 主体布局（含 Splitter 分割面板） -->
-    <AppLayout />
+    <!-- 标签页切换栏 -->
+    <div class="app-tabs">
+      <el-tabs v-model="activeTab" @tab-click="onTabClick">
+        <el-tab-pane label="visualizer" name="visualizer" />
+        <el-tab-pane label="validator" name="validator" />
+      </el-tabs>
+    </div>
+    <!-- 主体内容 -->
+    <AppLayout v-if="activeTab === 'visualizer'" />
+    <ValidatorView v-else />
   </div>
 </template>
 
 <script>
 import AppLayout from './components/layout/AppLayout.vue'
+import ValidatorView from './components/validator/ValidatorView.vue'
 
 export default {
   name: 'App',
-  components: { AppLayout },
+  components: { AppLayout, ValidatorView },
+  data() {
+    return {
+      activeTab: 'visualizer'
+    }
+  },
+  methods: {
+    onTabClick() {
+      // 预留：切换标签时的逻辑
+    }
+  },
   created() {
     // 应用启动时：恢复布局和播放状态
     this.$store.dispatch('layout/restoreLayout')
@@ -117,6 +136,25 @@ html, body {
 
 .browser-spacer {
   flex: 1;
+}
+
+/* 标签页切换栏 */
+.app-tabs {
+  flex-shrink: 0;
+  background: #fff;
+  border-bottom: 1px solid #e4e7ed;
+  padding: 0 12px;
+}
+
+.app-tabs .el-tabs__header {
+  margin: 0 !important;
+}
+
+.app-tabs .el-tabs__item {
+  height: 36px !important;
+  line-height: 36px !important;
+  font-size: 13px !important;
+  padding: 0 16px !important;
 }
 
 /* Element UI 全局微调 */
