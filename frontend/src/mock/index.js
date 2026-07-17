@@ -8,19 +8,6 @@ import { JOINT_NAMES } from '@/constants'
 const TASK_TEMPLATES = [
   'pink lego brick into the transparent box',
   'blue screwdriver onto the charging dock',
-  'green gear onto the center peg',
-  'red cylinder into the left slot',
-  'yellow block onto the stacking tower',
-  'orange ring onto the cone base',
-  'purple triangle into the matching cutout',
-  'silver ball into the funnel',
-  'brass key into the lock mechanism',
-  'white cap onto the marker pen',
-  'black washer onto the bolt',
-  'copper wire into the terminal block',
-  'plastic clip onto the edge of board',
-  'rubber band around the pegs',
-  'spring into the compression fixture'
 ]
 
 /**
@@ -129,3 +116,8 @@ export function generateJointData(totalFrames = 383, fps = 30) {
  * 委托给 utils 中的 generateMockFrame
  */
 export { generateMockFrame } from '@/utils'
+
+
+export const IS_TEST_ENV = import.meta.env.VITE_TEST_ENV === 'true'
+/** 测试视频 URL */
+export const TEST_VIDEO_URL = 'media/episode_000000_fix.mp4'

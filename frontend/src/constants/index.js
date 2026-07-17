@@ -43,8 +43,7 @@ export const DEFAULT_SPEED = 1
 
 /** 相机视角列表 */
 export const CAMERA_VIEWS = [
-  { key: 'up', label: 'up' },
-  { key: 'side', label: 'side' }
+  { key: 'up', label: 'up' }
 ]
 
 /** 布局尺寸 localStorage Key */

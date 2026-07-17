@@ -1,21 +1,41 @@
 <template>
   <div class="camera-view-container">
-    <!-- 平铺显示所有相机 -->
     <div class="camera-grid">
       <div v-for="cam in cameraViews" :key="cam.key" class="camera-tile">
         <div class="camera-label">{{ cam.label }}</div>
         <div class="camera-frame">
-          <img
-            v-if="frameSrc(cam.key)"
-            :src="frameSrc(cam.key)"
-            class="frame-image"
-            alt="camera frame"
-          />
+          <template v-if="currentEpisodeId">
+            <video
+              :data-camera="cam.key"
+              :src="videoSrc(cam.key)"
+              :playbackRate="speed"
+              preload="metadata"
+              playsinline
+              muted
+              @loadedmetadata="onLoadedMetadata($event, cam.key)"
+              @timeupdate="onTimeUpdate($event, cam.key)"
+              @progress="onProgress($event, cam.key)"
+              @error="onError($event, cam.key)"
+              @waiting="onWaiting(cam.key)"
+              @canplay="onCanPlay(cam.key)"
+              @ended="onEnded"
+            ></video>
+            <div v-if="videoStates[cam.key]?.loading" class="frame-placeholder">
+              <i class="el-icon-video-camera" style="font-size: 36px; color: #dcdfe6"></i>
+              <span style="font-size: 11px; color: #909399; margin-top: 4px;">加载中...</span>
+            </div>
+            <div v-else-if="videoStates[cam.key]?.error" class="frame-error">
+              <i class="el-icon-warning-outline" style="font-size: 24px;"></i>
+              <span>视频加载失败</span>
+            </div>
+          </template>
           <div v-else class="frame-placeholder">
             <i class="el-icon-video-camera" style="font-size: 36px; color: #dcdfe6"></i>
           </div>
           <div class="frame-overlay">
-            Frame: {{ currentFrameIndex }}
+            <span>{{ formatTime(currentVideoTime) }}</span>
+            <span class="overlay-sep">/</span>
+            <span>{{ formatTime(durations[cam.key]) }}</span>
           </div>
         </div>
       </div>
@@ -25,50 +45,164 @@
 
 <script>
 import { mapState } from 'vuex'
-import { CAMERA_VIEWS } from '@/constants'
-import { generateMockFrame } from '@/mock'
+import { CAMERA_VIEWS, API_BASE_URL } from '@/constants'
+import { IS_TEST_ENV, TEST_VIDEO_URL } from '@/mock'
+
+function formatTime(seconds) {
+  if (!seconds || !isFinite(seconds)) return '00:00'
+  const m = Math.floor(seconds / 60)
+  const s = Math.floor(seconds % 60)
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+}
 
 export default {
   name: 'CameraView',
   data() {
     return {
-      cameraViews: CAMERA_VIEWS
+      cameraViews: CAMERA_VIEWS,
+      durations: {},
+      bufferedRanges: {},
+      videoStates: {},
+      currentVideoTime: 0,
+      _isInternalSeek: false
     }
   },
   computed: {
-    ...mapState('player', ['currentFrameIndex', 'totalFrames', 'frameCache'])
+    ...mapState('player', ['currentFrameIndex', 'totalFrames', 'isPlaying', 'speed', 'fps']),
+    ...mapState('dataset', ['currentEpisodeId']),
+    token() {
+      return this.$store.state.dataset?.currentEpisode?.token || ''
+    }
   },
   watch: {
-    currentFrameIndex: {
-      immediate: true,
-      handler(newIndex) {
-        if (newIndex == null) return
-        // 为所有相机加载当前帧
-        this.cameraViews.forEach((cam) => {
-          this.loadFrameImage(newIndex, cam.key)
-        })
+    isPlaying(playing) {
+      this.cameraViews.forEach(cam => {
+        const video = this.getVideoEl(cam.key)
+        if (!video) return
+        if (playing) {
+          video.play().catch(() => {})
+        } else {
+          video.pause()
+        }
+      })
+    },
+    currentFrameIndex(index) {
+      if (this._isInternalSeek) {
+        this._isInternalSeek = false
+        return
       }
+      this.cameraViews.forEach(cam => {
+        const video = this.getVideoEl(cam.key)
+        const state = this.videoStates[cam.key]
+        if (!video || !video.duration || state?.loading) return
+        const targetTime = index / this.fps
+        if (Math.abs(video.currentTime - targetTime) > 0.5 / this.fps) {
+          video.currentTime = targetTime
+        }
+      })
+    },
+    speed(val) {
+      this.cameraViews.forEach(cam => {
+        const video = this.getVideoEl(cam.key)
+        if (video) video.playbackRate = val
+      })
+    },
+    currentEpisodeId() {
+      this.resetVideoState()
     }
   },
   methods: {
-    /** 获取指定相机的帧图片 */
-    frameSrc(camera) {
-      const cache = this.frameCache[this.currentFrameIndex]
-      if (cache && cache[camera]) {
-        return cache[camera]
-      }
-      return null
+    formatTime,
+
+    getVideoEl(cameraKey) {
+      return this.$el.querySelector(`video[data-camera="${cameraKey}"]`)
     },
-    /** 加载/生成帧图片 */
-    loadFrameImage(frameIndex, camera) {
-      if (frameIndex == null) return
 
-      const cache = this.frameCache[frameIndex]
-      if (cache && cache[camera]) return
+    videoSrc(cameraKey) {
+      console.log(JSON.stringify(import.meta.env))
+      // 测试环境使用测试视频 URL
+      if (IS_TEST_ENV) return `${API_BASE_URL}/${TEST_VIDEO_URL}`
 
-      // 生成模拟帧图片（实际项目替换为 API 请求）
-      const src = generateMockFrame(frameIndex, camera)
-      this.$store.dispatch('player/cacheFrameImage', { frameIndex, camera, data: src })
+      if (!this.currentEpisodeId) return null
+      const params = new URLSearchParams({ camera: cameraKey })
+      if (this.token) {
+        params.set('token', this.token)
+      }
+      return `${API_BASE_URL}/video/${this.currentEpisodeId}?${params.toString()}`
+    },
+
+    resetVideoState() {
+      this.durations = {}
+      this.bufferedRanges = {}
+      this.videoStates = {}
+      this.currentVideoTime = 0
+    },
+
+    onLoadedMetadata(event, cameraKey) {
+      const video = event.target
+      this.$set(this.durations, cameraKey, video.duration)
+      video.playbackRate = this.speed
+    },
+
+    onTimeUpdate(event, cameraKey) {
+      const video = event.target
+      this.currentVideoTime = video.currentTime
+      if (!video.duration) return
+      const frameIndex = Math.round(video.currentTime * this.fps)
+      if (frameIndex !== this.currentFrameIndex) {
+        this._isInternalSeek = true
+        this.$store.commit('player/SET_CURRENT_FRAME',
+          Math.min(frameIndex, this.totalFrames - 1)
+        )
+      }
+    },
+
+    onProgress(event, cameraKey) {
+      const video = event.target
+      if (video.buffered.length > 0) {
+        const ranges = []
+        for (let i = 0; i < video.buffered.length; i++) {
+          ranges.push({
+            start: video.buffered.start(i),
+            end: video.buffered.end(i)
+          })
+        }
+        this.$set(this.bufferedRanges, cameraKey, ranges)
+      }
+    },
+
+    onError(event, cameraKey) {
+      const video = event.target
+      this.$set(this.videoStates, cameraKey, {
+        loading: false,
+        error: true
+      })
+      if (video.error) {
+        console.warn(`[CameraView] ${cameraKey} video error:`, video.error.message || video.error.code)
+        if (video.error.code === MediaError.MEDIA_ERR_NETWORK) {
+          video.load()
+        }
+      }
+    },
+
+    onWaiting(cameraKey) {
+      const current = this.videoStates[cameraKey] || {}
+      this.$set(this.videoStates, cameraKey, {
+        ...current,
+        loading: true,
+        error: false
+      })
+    },
+
+    onCanPlay(cameraKey) {
+      this.$set(this.videoStates, cameraKey, {
+        loading: false,
+        error: false
+      })
+    },
+
+    onEnded() {
+      this.$store.commit('player/SET_PLAYING', false)
     }
   }
 }
@@ -123,9 +257,10 @@ export default {
   justify-content: center;
   overflow: hidden;
   position: relative;
+  background: #111;
 }
 
-.frame-image {
+.camera-frame video {
   width: 100%;
   height: 100%;
   object-fit: contain;
@@ -133,9 +268,30 @@ export default {
 }
 
 .frame-placeholder {
+  position: absolute;
+  inset: 0;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  background: #1a1a2e;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.frame-error {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: rgba(26, 26, 46, 0.9);
+  color: #f56c6c;
+  font-size: 12px;
+  z-index: 1;
+  pointer-events: none;
 }
 
 .frame-overlay {
@@ -144,9 +300,20 @@ export default {
   right: 6px;
   background: rgba(0, 0, 0, 0.6);
   color: #fff;
-  padding: 1px 8px;
+  padding: 2px 8px;
   border-radius: 3px;
-  font-size: 10px;
+  font-size: 11px;
   font-family: monospace;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  line-height: 1.4;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.overlay-sep {
+  opacity: 0.5;
+  margin: 0 1px;
 }
 </style>

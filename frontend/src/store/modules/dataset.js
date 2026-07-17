@@ -115,10 +115,8 @@ const actions = {
     const { jointData, refData, timeAxis } = generateJointData(totalFrames)
     commit('SET_JOINT_DATA', { jointData, refData, timeAxis })
 
-    // 同步更新 player 模块的总帧数
     commit('player/SET_TOTAL_FRAMES', totalFrames, { root: true })
     commit('player/SET_CURRENT_FRAME', 0, { root: true })
-    commit('player/CLEAR_CACHE', null, { root: true })
   },
 
   /**
