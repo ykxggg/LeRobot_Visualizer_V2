@@ -87,7 +87,7 @@ const actions = {
   loadEpisodes({ commit }) {
     commit('SET_LOADING', true)
     // 使用 Mock 数据 - 实际项目改为 API 调用
-    const mockEpisodes = Array.from({ length: 20 }, (_, i) => generateMockEpisode(i))
+    const mockEpisodes = Array.from({ length: 2 }, (_, i) => generateMockEpisode(i))
     commit('SET_EPISODES', mockEpisodes)
     commit('SET_LOADING', false)
   },

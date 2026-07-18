@@ -17,8 +17,8 @@ const TASK_TEMPLATES = [
  */
 export function generateMockEpisode(index) {
   const id = `episode_${index}`
-  const totalFrames = 300 + Math.floor(Math.random() * 200) // 300~499 帧
-  const fps = 30
+  const totalFrames = 3029
+  const fps = 29.97
   const duration = totalFrames / fps
   const taskIndex = index % TASK_TEMPLATES.length
 

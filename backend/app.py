@@ -1,18 +1,22 @@
 import json
 import logging
+import os
 import traceback
 
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
-from fastapi.staticfiles import StaticFiles
+from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel
 
 logger = logging.getLogger("lerobot-visualizer-backend")
-logging.basicConfig(level=logging.INFO)
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(thread)d] %(levelname)s %(name)s: %(message)s",
+    datefmt="%Y-%m-%d %H:%M:%S"
+)
 
 
 # --- Pydantic models ----------------------------------------------------------
@@ -78,7 +82,67 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.mount("/api/media", StaticFiles(directory="media"), name="media")
+
+
+
+@app.get("/api/video/{episode_id}")
+async def video_stream(episode_id: str, request: Request, camera: str = "up"):
+    video_path = Path(r"C:\GitHub\ykxggg\LeRobot_Visualizer_V2\backend\media\episode_000000_fix.mp4")
+    if not video_path.exists():
+        raise HTTPException(status_code=404, detail="Video not found")
+    file_size = os.path.getsize(video_path)
+
+    range_header = request.headers.get("range")
+    if not range_header:
+        raise HTTPException(status_code=416, headers={"Accept-Ranges": "bytes"})
+
+    logger.info(f"range_header:{range_header}")
+    # 2. 解析 Range 头 (例如: "bytes=1000-2000")
+    try:
+        start, end = range_header.replace("bytes=", "").split("-")
+        start = int(start)
+        end = int(end) if end else file_size - 1
+        end = min(end, file_size - 1)  # 防止超出文件大小
+        if start > end or start < 0:
+            raise ValueError
+    except (ValueError, IndexError):
+        raise HTTPException(status_code=416, headers={"Content-Range": f"bytes */{file_size}"})
+
+    content_length = end - start + 1
+
+    # 3. 构造部分内容的响应
+    def iterfile_chunked():
+        with open(video_path, mode="rb") as f:
+            f.seek(start)
+            remaining = content_length
+            while remaining > 0:
+                # 每次读取 1MB 数据块
+                chunk_size = min(1024 * 1024, remaining)
+                chunk = f.read(chunk_size)
+                if not chunk:
+                    break
+                logger.info(f"Read {len(chunk)} bytes from {start} to {end}")
+                yield chunk
+                remaining -= len(chunk)
+
+    headers = {
+        "Content-Range": f"bytes {start}-{end}/{file_size}",
+        "Accept-Ranges": "bytes",
+        "Content-Length": str(content_length),
+        "Content-Type": "video/mp4",
+    }
+    return StreamingResponse(
+        iterfile_chunked(),
+        status_code=206,
+        headers=headers
+    )
+
+    # headers = {
+    #     "Accept-Ranges": "bytes",
+    #     "Content-Length": str(file_size),
+    #     "Content-Type": "video/mp4",
+    # }
+    # return StreamingResponse(file_like, headers=headers)
 
 
 @app.get("/api/health")
