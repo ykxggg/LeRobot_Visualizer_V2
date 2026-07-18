@@ -1,50 +1,52 @@
 <template>
   <div id="app">
     <!-- 顶部导航栏 -->
-    <div class="app-header">
-      <div class="header-browser-bar">
-        <div class="browser-dots">
-          <span class="dot red"></span>
-          <span class="dot yellow"></span>
-          <span class="dot green"></span>
-        </div>
-        <div class="browser-url">
-          <span class="url-icon">🔒</span>
-          <span>svla_so101_pickplace</span>
-        </div>
-        <div class="browser-spacer"></div>
+    <div class="top-navbar">
+      <div class="nav-left">
+        <button class="nav-btn icon-btn" title="首页">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+          </svg>
+        </button>
+        <button class="nav-btn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/>
+          </svg>
+          <span>浏览</span>
+        </button>
+        <button class="nav-btn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <span>导出</span>
+        </button>
+        <button class="nav-btn warn-btn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#e6a23c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+            <line x1="12" y1="9" x2="12" y2="13"/>
+            <line x1="12" y1="17" x2="12.01" y2="17"/>
+          </svg>
+          <span>检查</span>
+        </button>
       </div>
-    </div>
-    <!-- 标签页切换栏 -->
-    <div class="app-tabs">
-      <el-tabs v-model="activeTab" @tab-click="onTabClick">
-        <el-tab-pane label="visualizer" name="visualizer" />
-        <el-tab-pane label="validator" name="validator" />
-      </el-tabs>
+      <div class="nav-center">
+        <span class="nav-title">DualPiper Pulling</span>
+      </div>
+      <div class="nav-right"></div>
     </div>
     <!-- 主体内容 -->
-    <AppLayout v-if="activeTab === 'visualizer'" />
-    <ValidatorView v-else />
+    <AppLayout />
   </div>
 </template>
 
 <script>
 import AppLayout from './components/layout/AppLayout.vue'
-import ValidatorView from './components/validator/ValidatorView.vue'
 
 export default {
   name: 'App',
-  components: { AppLayout, ValidatorView },
-  data() {
-    return {
-      activeTab: 'visualizer'
-    }
-  },
-  methods: {
-    onTabClick() {
-      // 预留：切换标签时的逻辑
-    }
-  },
+  components: { AppLayout },
   created() {
     // 应用启动时：恢复布局和播放状态
     this.$store.dispatch('layout/restoreLayout')
@@ -82,79 +84,81 @@ html, body {
   overflow: hidden;
 }
 
-/* 顶部浏览器导航栏 */
-.app-header {
+
+
+/* 顶部导航栏 */
+.top-navbar {
   flex-shrink: 0;
-  height: 40px;
-  background: #2c2c2c;
-  display: flex;
-  align-items: center;
-  padding: 0 12px;
-  user-select: none;
-}
-
-.header-browser-bar {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  gap: 12px;
-}
-
-.browser-dots {
-  display: flex;
-  gap: 6px;
-}
-
-.dot {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  display: inline-block;
-}
-
-.dot.red { background: #ff5f56; }
-.dot.yellow { background: #ffbd2e; }
-.dot.green { background: #27c93f; }
-
-.browser-url {
-  flex: 1;
-  max-width: 500px;
-  background: #1c1c1c;
-  border-radius: 6px;
-  padding: 4px 12px;
-  color: #aaa;
-  font-size: 13px;
-  font-family: monospace;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.url-icon {
-  font-size: 11px;
-}
-
-.browser-spacer {
-  flex: 1;
-}
-
-/* 标签页切换栏 */
-.app-tabs {
-  flex-shrink: 0;
+  height: 48px;
   background: #fff;
-  border-bottom: 1px solid #e4e7ed;
-  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  user-select: none;
+  border-bottom: 1px solid #e8e8e8;
 }
 
-.app-tabs .el-tabs__header {
-  margin: 0 !important;
+.nav-left {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
 }
 
-.app-tabs .el-tabs__item {
-  height: 36px !important;
-  line-height: 36px !important;
-  font-size: 13px !important;
-  padding: 0 16px !important;
+.nav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 10px;
+  border: none;
+  background: transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  color: #555;
+  transition: background 0.15s;
+  outline: none;
+  font-family: inherit;
+}
+
+.nav-btn:hover {
+  background: #f2f2f2;
+}
+
+.nav-btn svg {
+  flex-shrink: 0;
+}
+
+.icon-btn {
+  padding: 0 8px;
+}
+
+.warn-btn {
+  color: #e6a23c;
+}
+
+.warn-btn:hover {
+  background: #fdf6ec;
+}
+
+.nav-center {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nav-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: #1a1a1a;
+  letter-spacing: 0.5px;
+}
+
+.nav-right {
+  flex-shrink: 0;
+  width: 160px;
 }
 
 /* Element UI 全局微调 */

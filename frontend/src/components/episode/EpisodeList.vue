@@ -5,14 +5,14 @@
       <el-input
         v-model="searchQuery"
         size="small"
-        placeholder="搜索任务..."
+        placeholder="搜索Episode..."
         prefix-icon="el-icon-search"
         clearable
         @input="onSearch"
       />
     </div>
 
-    <!-- 任务列表 -->
+    <!-- Episodes -->
     <div class="episode-scroll" ref="scrollContainer">
       <div
         v-for="ep in filteredEpisodes"

@@ -3,11 +3,10 @@
     <div class="split-container">
       <!-- ===== 左右 Splitter: 左侧列表 | 右侧区域 ===== -->
       <div class="split-horizontal">
-        <!-- 左侧：任务列表 -->
+        <!-- 左侧：Episodes -->
         <div class="panel-left" :style="{ width: leftWidth, display: leftCollapsed ? 'none' : 'flex' }">
           <div class="panel-header">
-            <span class="panel-title">任务列表</span>
-            <el-button size="mini" icon="el-icon-fold" circle @click="toggleLeft" />
+            <span class="panel-title">Episodes</span>
           </div>
           <EpisodeList />
         </div>
