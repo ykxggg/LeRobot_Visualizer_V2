@@ -29,6 +29,31 @@ export function formatSeconds(seconds) {
 }
 
 /**
+ * 将时间字符串（mm:ss.xx 或 mm:ss 或 ss.xx）解析为秒数
+ * @param {string} timeStr
+ * @returns {number|null}
+ */
+export function parseTimeToSeconds(timeStr) {
+  if (!timeStr || typeof timeStr !== 'string') return null
+  const trimmed = timeStr.trim()
+  const mmssMatch = trimmed.match(/^(\d{1,2}):(\d{1,2})(?:\.(\d{1,3}))?$/)
+  if (mmssMatch) {
+    const m = parseInt(mmssMatch[1], 10)
+    const s = parseInt(mmssMatch[2], 10)
+    const frac = mmssMatch[3] ? parseFloat(`0.${mmssMatch[3]}`) : 0
+    if (s >= 60) return null
+    return m * 60 + s + frac
+  }
+  const ssMatch = trimmed.match(/^(\d{1,5})(?:\.(\d{1,3}))?$/)
+  if (ssMatch) {
+    const s = parseInt(ssMatch[1], 10)
+    const frac = ssMatch[2] ? parseFloat(`0.${ssMatch[2]}`) : 0
+    return s + frac
+  }
+  return null
+}
+
+/**
  * 数值截断，保留指定位数小数
  * @param {number} value
  * @param {number} decimals

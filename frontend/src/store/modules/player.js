@@ -66,6 +66,14 @@ const actions = {
     dispatch('savePlaybackState')
   },
 
+  seekToTime({ commit, state, dispatch }, timeSeconds) {
+    const frameIndex = Math.round(timeSeconds * state.fps)
+    const clampedIndex = Math.max(0, Math.min(frameIndex, state.totalFrames - 1))
+    commit('SET_CURRENT_FRAME', clampedIndex)
+    commit('SET_VIDEO_TIME', timeSeconds)
+    dispatch('savePlaybackState')
+  },
+
   startPlayback({ commit, state }) {
     if (state.isPlaying) return
     if (state.currentFrameIndex >= state.totalFrames - 1) {

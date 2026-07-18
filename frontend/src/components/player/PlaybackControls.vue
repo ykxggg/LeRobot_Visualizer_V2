@@ -55,9 +55,23 @@
         />
       </div>
 
-      <!-- 时间显示 -->
+      <!-- 时间显示（可点击编辑） -->
       <div class="time-display">
-        <span class="time-current">{{ currentTimeStr }}</span>
+        <input
+          v-if="isEditingTime"
+          ref="timeInput"
+          v-model="editTimeValue"
+          class="time-input"
+          @keydown.enter="confirmEditTime"
+          @keydown.escape="cancelEditTime"
+          @blur="confirmEditTime"
+        />
+        <span
+          v-else
+          class="time-current time-clickable"
+          title="点击输入时间跳转"
+          @click="startEditTime"
+        >{{ currentTimeStr }}</span>
         <span class="time-separator">/</span>
         <span class="time-total">{{ totalTimeStr }}</span>
       </div>
@@ -78,14 +92,16 @@
 <script>
 import { mapState, mapGetters, mapActions } from 'vuex'
 import { SPEED_OPTIONS } from '@/constants'
-import { formatTime, formatSeconds } from '@/utils'
+import { formatTime, formatSeconds, parseTimeToSeconds } from '@/utils'
 
 export default {
   name: 'PlaybackControls',
   data() {
     return {
       speedOptions: SPEED_OPTIONS,
-      sliderValue: 0
+      sliderValue: 0,
+      isEditingTime: false,
+      editTimeValue: ''
     }
   },
   computed: {
@@ -116,10 +132,13 @@ export default {
   watch: {
     currentFrameIndex(val) {
       this.sliderValue = val
+      if (this.isEditingTime) {
+        this.isEditingTime = false
+      }
     }
   },
   methods: {
-    ...mapActions('player', ['togglePlayback', 'setPlaybackSpeed', 'seekToFrame']),
+    ...mapActions('player', ['togglePlayback', 'setPlaybackSpeed', 'seekToFrame', 'seekToTime']),
     togglePlay() {
       this.togglePlayback()
     },
@@ -141,6 +160,31 @@ export default {
     },
     onSliderChange(val) {
       this.seekToFrame(val)
+    },
+
+    startEditTime() {
+      this.editTimeValue = formatSeconds(this.videoTime)
+      this.isEditingTime = true
+      this.$nextTick(() => {
+        if (this.$refs.timeInput) {
+          this.$refs.timeInput.focus()
+          this.$refs.timeInput.select()
+        }
+      })
+    },
+
+    confirmEditTime() {
+      if (!this.isEditingTime) return
+      this.isEditingTime = false
+      const seconds = parseTimeToSeconds(this.editTimeValue)
+      if (seconds !== null && seconds >= 0) {
+        this.seekToTime(seconds)
+      }
+    },
+
+    cancelEditTime() {
+      this.isEditingTime = false
+      this.editTimeValue = ''
     }
   }
 }
@@ -199,6 +243,31 @@ export default {
 .time-current {
   color: #409eff;
   font-weight: 600;
+}
+
+.time-clickable {
+  cursor: pointer;
+  border-bottom: 1px dashed #409eff;
+  transition: opacity 0.15s;
+}
+
+.time-clickable:hover {
+  opacity: 0.7;
+}
+
+.time-input {
+  width: 72px;
+  padding: 0 4px;
+  border: 1px solid #409eff;
+  border-radius: 3px;
+  outline: none;
+  font-family: monospace;
+  font-size: 12px;
+  color: #409eff;
+  font-weight: 600;
+  background: #fff;
+  text-align: center;
+  line-height: 1.8;
 }
 
 .time-separator {
