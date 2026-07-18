@@ -10,7 +10,8 @@ const state = {
   fps: DEFAULT_FPS,
   isPlaying: false,
   speed: DEFAULT_SPEED,
-  activeCameraTab: 'up'
+  activeCameraTab: 'up',
+  videoTime: 0
 }
 
 const getters = {
@@ -46,6 +47,9 @@ const mutations = {
   },
   SET_ACTIVE_CAMERA_TAB(state, tab) {
     state.activeCameraTab = tab
+  },
+  SET_VIDEO_TIME(state, time) {
+    state.videoTime = time
   },
   RESTORE_PLAYBACK_STATE(state, savedState) {
     if (savedState) {

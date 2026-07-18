@@ -46,7 +46,7 @@
       <!-- 进度条 -->
       <div class="progress-slider" ref="slider">
         <el-slider
-          v-model="sliderValue"
+          :value="sliderValue"
           :max="totalFrames - 1"
           :show-tooltip="false"
           :disabled="totalFrames <= 0"
@@ -64,7 +64,7 @@
 
       <!-- 帧计数 -->
       <div class="frame-count">
-        <span class="frame-current">{{ currentFrameIndex }}</span>
+        <span class="frame-current">{{ currentFrameIndex+1 }}</span>
         <span class="frame-separator">共</span>
         <span class="frame-total">{{ totalFrames }}</span>
       </div>
@@ -85,8 +85,7 @@ export default {
   data() {
     return {
       speedOptions: SPEED_OPTIONS,
-      sliderValue: 0,
-      isDragging: false
+      sliderValue: 0
     }
   },
   computed: {
@@ -95,7 +94,8 @@ export default {
       'totalFrames',
       'isPlaying',
       'speed',
-      'fps'
+      'fps',
+      'videoTime'
     ]),
     ...mapGetters('player', ['currentTime', 'totalTime']),
     currentSpeed: {
@@ -107,7 +107,7 @@ export default {
       }
     },
     currentTimeStr() {
-      return formatSeconds(this.currentTime)
+      return formatSeconds(this.videoTime)
     },
     totalTimeStr() {
       return formatSeconds(this.totalTime)
@@ -115,9 +115,7 @@ export default {
   },
   watch: {
     currentFrameIndex(val) {
-      if (!this.isDragging) {
-        this.sliderValue = val
-      }
+      this.sliderValue = val
     }
   },
   methods: {
@@ -138,14 +136,10 @@ export default {
     onSpeedChange(speed) {
       this.setPlaybackSpeed(speed)
     },
-    // 滑块拖拽中 - 实时更新但不跳帧
     onSliderInput(val) {
-      this.isDragging = true
       this.sliderValue = val
     },
-    // 滑块拖拽结束 - 跳帧
     onSliderChange(val) {
-      this.isDragging = false
       this.seekToFrame(val)
     }
   }

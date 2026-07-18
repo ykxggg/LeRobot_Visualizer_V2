@@ -117,6 +117,7 @@ const actions = {
 
     commit('player/SET_TOTAL_FRAMES', totalFrames, { root: true })
     commit('player/SET_CURRENT_FRAME', 0, { root: true })
+    commit('player/SET_FPS', episode.fps, { root: true })
   },
 
   /**

@@ -120,8 +120,6 @@ export default {
 
     videoSrc(cameraKey) {
       console.log(JSON.stringify(import.meta.env))
-      // 测试环境使用测试视频 URL
-      if (IS_TEST_ENV) return `${API_BASE_URL}/${TEST_VIDEO_URL}`
 
       if (!this.currentEpisodeId) return null
       const params = new URLSearchParams({ camera: cameraKey })
@@ -136,6 +134,7 @@ export default {
       this.bufferedRanges = {}
       this.videoStates = {}
       this.currentVideoTime = 0
+      this.$store.commit('player/SET_VIDEO_TIME', 0)
     },
 
     onLoadedMetadata(event, cameraKey) {
@@ -147,6 +146,7 @@ export default {
     onTimeUpdate(event, cameraKey) {
       const video = event.target
       this.currentVideoTime = video.currentTime
+      this.$store.commit('player/SET_VIDEO_TIME', video.currentTime)
       if (!video.duration) return
       const frameIndex = Math.round(video.currentTime * this.fps)
       if (frameIndex !== this.currentFrameIndex) {
