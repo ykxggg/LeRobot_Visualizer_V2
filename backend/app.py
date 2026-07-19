@@ -6,7 +6,8 @@ import traceback
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel
@@ -27,6 +28,11 @@ class DoctorRequest(DatasetRef):
     max_episodes: int | None = None
     checks: str | None = None
 
+
+class ParseRequest(BaseModel):
+    path: str
+
+
 app = FastAPI(title="LeRobot dataset visualizer — backend")
 app.add_middleware(
     CORSMiddleware,
@@ -36,15 +42,15 @@ app.add_middleware(
 )
 
 
-@app.get("/api/parse")
-def parse_dataset(path: str) -> JSONResponse:
-    target = str(Path(path).expanduser().resolve())
-    if not Path(target).exists():
-        raise HTTPException(status_code=404, detail=f"Dataset path not found: {target}")
+@app.post("/api/parse")
+def parse_dataset(req: ParseRequest) -> JSONResponse:
+    root = Path(req.path).expanduser().resolve()
+    if not root.exists():
+        raise HTTPException(status_code=404, detail=f"Dataset path not found: {root}")
 
     from utils import parse_lerobot
     try:
-        data = parse_lerobot(target)
+        data = parse_lerobot(root)
     except Exception as e:
         logger.error("parse_lerobot error: %s", e)
         raise HTTPException(status_code=500, detail=f"parse_lerobot error: {e}")

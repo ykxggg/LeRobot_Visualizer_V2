@@ -1,4 +1,7 @@
+import json
+from pathlib import Path
 from typing import Any
+import os
 import logging
 
 logging.basicConfig(
@@ -176,16 +179,286 @@ def run_doctor_checks(target:str, checks:str | None = None) ->str:
     json_str = report_to_json(final_report)
     return json_str
 
-def parse_lerobot(
-    dataset_path: str
-) -> dict[str, Any]:
-    from lerobot_doctor.dataset_loader import load_dataset
-    dataset = load_dataset(dataset_path)
-    return {
-        "name": dataset.root.name,
-        "root": dataset.root,
-        "info": dataset.info,
-        "episodes_meta": dataset.episodes_meta,
-        "episodes_data": dataset.episodes_data,
-        "tasks": dataset.tasks,
+
+
+    
+def parse_lerobot_dataset_info(root: Path) -> tuple[dict[str, Any], list[str]]:
+    info_path = root / "meta" / "info.json"
+    errors: list[str] = []
+
+    try:
+        with open(info_path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except FileNotFoundError:
+        return {}, [f"info.json not found at {info_path}"]
+    except json.JSONDecodeError as e:
+        return {}, [f"info.json is not valid JSON: {e}"]
+    except Exception as e:
+        return {}, [f"Failed to read info.json: {e}"]
+
+    required_keys = [
+        "data_path",
+        "video_path",
+        "features",
+        "total_episodes",
+        "total_frames",
+        "total_tasks",
+        "total_videos"
+    ]
+    for key in required_keys:
+        if key not in data:
+            errors.append(f"Missing required key '{key}' in info.json")
+
+    return data, errors
+
+def parse_lerobot_dataset_episodes_meta(root: Path, info: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
+    import pyarrow.parquet as pq
+
+    ep_path = root / "meta" / "episodes.parquet"
+    errors: list[str] = []
+
+    try:
+        pf = pq.ParquetFile(ep_path)
+    except FileNotFoundError:
+        return {}, [f"episodes.parquet not found at {ep_path}"]
+    except Exception as e:
+        return {}, [f"Failed to read episodes.parquet: {e}"]
+
+    table = pf.read()
+    data = table.to_pylist()
+
+    if not data:
+        return {}, ["episodes.parquet is empty"]
+
+    schema_names = table.column_names
+    required_cols = ["episode_index"]
+    for col in required_cols:
+        if col not in schema_names:
+            errors.append(f"Missing required column '{col}' in episodes.parquet")
+
+    return data, errors
+
+def _convert_value_by_dtype(val: Any, col_dtype: str, col_shape: list[int]) -> Any:
+    import numpy as np
+
+    if isinstance(val, (list, tuple)):
+        if col_shape == [1]:
+            return val[0] if val else None
+        if len(col_shape) > 1:
+            try:
+                return np.array(val).reshape(col_shape).tolist()
+            except Exception:
+                return list(val)
+        return list(val)
+    return val
+
+
+def parse_lerobot_dataset_episodes_data(root: Path, info: dict[str, Any], meta: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
+    import pyarrow.parquet as pq
+
+    errors: list[str] = []
+    data_path_pattern = info.get("data_path", "")
+    features: dict = info.get("features", {})
+
+    col_specs = {}
+    columns_to_read = []
+    for col_name, col_spec in features.items():
+        if isinstance(col_spec, dict) and "dtype" in col_spec and "shape" in col_spec:
+            if col_spec["dtype"] != "video":
+                col_specs[col_name] = col_spec
+                columns_to_read.append(col_name)
+
+    all_data = []
+    for episode in meta:
+        try:
+            episode_index = episode.get("episode_index")
+            chunk_index = episode.get("data/chunk_index")
+            file_index = episode.get("data/file_index")
+        except KeyError:
+            errors.append(f"Episode {episode_index}: missing required keys in data")
+            continue
+
+        try:
+            rel_path = data_path_pattern.format(chunk_index=chunk_index, file_index=file_index)
+        except (KeyError, ValueError) as e:
+            errors.append(f"Episode {episode_index}: failed to format data_path '{data_path_pattern}': {e}")
+            continue
+
+        parquet_path = root / rel_path
+        try:
+            pf = pq.ParquetFile(parquet_path)
+        except FileNotFoundError:
+            errors.append(f"Episode {episode_index}: data file not found at {parquet_path}")
+            continue
+        except Exception as e:
+            errors.append(f"Episode {episode_index}: failed to read {parquet_path}: {e}")
+            continue
+
+        converted_records = []
+        for rg_idx in range(pf.num_row_groups):
+            table = pf.read_row_group(rg_idx, columns=columns_to_read)
+            for row in table.to_pylist():
+                converted = {}
+                for col_name in columns_to_read:
+                    spec = col_specs.get(col_name)
+                    if spec:
+                        converted[col_name] = _convert_value_by_dtype(row[col_name], spec["dtype"], spec["shape"])
+                    else:
+                        converted[col_name] = row[col_name]
+                converted_records.append(converted)
+
+        all_data.append(converted_records)
+
+    if not all_data and not errors:
+        errors.append("No episode data was successfully loaded")
+
+    if len(all_data) != info.get("total_episodes", 0):
+        errors.append(f"Total episodes in data ({len(all_data)}) does not match total episodes in info ({info.get('total_episodes', 0)})")
+
+    return all_data, errors
+
+def parse_lerobot_tasks_meta(root: Path) -> tuple[dict[str, Any], list[str]]:
+    import pandas as pd
+
+    tasks_path = root / "meta" / "tasks.parquet"
+    errors: list[str] = []
+
+    try:
+        df = pd.read_parquet(tasks_path)
+    except FileNotFoundError:
+        return {}, [f"tasks.parquet not found at {tasks_path}"]
+    except Exception as e:
+        return {}, [f"Failed to read tasks.parquet: {e}"]
+
+    if df.empty:
+        return {}, ["tasks.parquet is empty"]
+
+    required_cols = ["task_index", "task"]
+    for col in required_cols:
+        if col not in df.columns:
+            errors.append(f"Missing required column '{col}' in tasks.parquet")
+            return df.to_dict(orient="records"), errors
+
+    records = df.to_dict(orient="records")
+
+    return records, errors
+
+def check_lerobot_video(root: Path, info: dict[str, Any], episodes_meta: list[dict[str, Any]]) -> tuple[list[str], list[str]]:
+    import av
+
+    video_paths: list[str] = []
+    errors: list[str] = []
+
+    video_key = None
+    for feat_name, feat_spec in info.get("features", {}).items():
+        if isinstance(feat_spec, dict) and feat_spec.get("dtype") == "video":
+            video_key = feat_name
+            break
+
+    if video_key is None:
+        return [], ["No video feature found in info.json"]
+
+    video_path_pattern = info.get("video_path", "")
+    fps = info.get("fps")
+
+    for episode in episodes_meta:
+        try:
+            episode_index = episode.get("episode_index")
+            chunk_index = episode.get(f"videos/{video_key}/chunk_index")
+            file_index = episode.get(f"videos/{video_key}/file_index")
+        except KeyError:
+            errors.append(f"Episode {episode_index}: missing required keys in video metadata")
+            continue
+        expected_frames = episode.get("length")
+
+        try:
+            rel_path = video_path_pattern.format(video_key=video_key, chunk_index=chunk_index, file_index=file_index)
+        except (KeyError, ValueError) as e:
+            errors.append(f"Episode {episode_index}: failed to format video path: {e}")
+            continue
+
+        video_path = root / rel_path
+        if not video_path.exists():
+            errors.append(f"Episode {episode_index}: video not found at {video_path}")
+            continue
+
+        video_paths.append(str(video_path))
+
+        try:
+            with av.open(str(video_path)) as container:
+                vstream = container.streams.video[0]
+                actual_frames = vstream.frames
+                if vstream.duration is not None and vstream.time_base is not None:
+                    actual_duration = float(vstream.duration * vstream.time_base)
+                else:
+                    actual_duration = container.duration / 1e6 if container.duration else None
+        except Exception as e:
+            errors.append(f"Episode {episode_index}: failed to read video info from {video_path}: {e}")
+            continue
+
+        if actual_frames is not None and actual_frames > 0 and expected_frames is not None:
+            if actual_frames != expected_frames:
+                errors.append(
+                    f"Episode {episode_index}: frame count mismatch "
+                    f"(actual={actual_frames}, expected={expected_frames})"
+                )
+
+        if fps is not None and actual_duration is not None and expected_frames is not None:
+            expected_duration = expected_frames / fps
+            if abs(actual_duration - expected_duration) > 1.0 / fps:
+                errors.append(
+                    f"Episode {episode_index}: duration mismatch "
+                    f"(actual={actual_duration:.2f}s, expected≈{expected_duration:.2f}s)"
+                )
+
+    return video_paths, errors
+
+
+
+def parse_lerobot(root: Path) -> dict[str, Any]:
+    result: dict[str, Any] = {
+        "name": root.name,
+        "root": str(root),
+        "info": {},
+        "episodes_meta": [],
+        "episodes_data": [],
+        "tasks": [],
+        "video_paths": [],
+        "errors": [],
     }
+
+    info, errs = parse_lerobot_dataset_info(root)
+    result["errors"].extend(errs)
+    result["info"] = info
+
+    if not errs:
+        meta, errs = parse_lerobot_dataset_episodes_meta(root, info)
+        result["errors"].extend(errs)
+        result["episodes_meta"] = meta
+
+        data, errs = parse_lerobot_dataset_episodes_data(root, info, meta)
+        result["errors"].extend(errs)
+        result["episodes_data"] = data
+
+    task_records, errs = parse_lerobot_tasks_meta(root)
+    result["errors"].extend(errs)
+    result["tasks"] = task_records
+
+    video_paths, errs = check_lerobot_video(root, info, meta)
+    result["errors"].extend(errs)
+    result["video_paths"] = video_paths
+
+    return result
+
+if __name__ == "__main__":
+    dataset_path = r"C:\GitHub\ykxggg\LeRobot_Visualizer_V2\backend\LeRobotData\s3_data"
+    root = Path(dataset_path).expanduser().resolve()
+    res = parse_lerobot(root)
+
+    for i in range(len(res["episodes_data"])):
+        res["episodes_data"][i] = res["episodes_data"][i][:2]
+
+    output_path = root.parent / "parse_result.json"
+    with open(output_path, "w", encoding="utf-8") as f:
+        json.dump(res, f, ensure_ascii=False, indent=2)
+    print(f"Result saved to {output_path}")
