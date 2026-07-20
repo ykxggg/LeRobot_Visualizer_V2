@@ -67,7 +67,6 @@ export default {
   created() {
     this.$store.dispatch('layout/restoreLayout')
     this.$store.dispatch('player/restorePlaybackState')
-    this.$store.dispatch('dataset/loadDataset')
   },
   methods: {
     handleBrowse() {

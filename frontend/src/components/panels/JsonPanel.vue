@@ -56,6 +56,7 @@ import VueJsonPretty from 'vue-json-pretty'
 import 'vue-json-pretty/lib/styles.css'
 import { mapState } from 'vuex'
 import { debounce } from '@/utils'
+import { getEpisodeFrames } from '@/store/cache/datasetCache'
 
 export default {
   name: 'JsonPanel',
@@ -69,10 +70,15 @@ export default {
   },
   computed: {
     ...mapState('player', ['currentFrameIndex', 'totalFrames']),
-    ...mapState('dataset', ['frames', 'dataColumns']),
+    ...mapState('dataset', ['currentEpisodeId', 'dataColumns']),
+    frames() {
+      if (this.currentEpisodeId === null) return []
+      return getEpisodeFrames(this.currentEpisodeId) || []
+    },
     currentFrameData() {
-      if (!this.frames?.length || !this.selectedLabels.length) return null
-      const rawFrame = this.frames[this.currentFrameIndex]
+      const frames = this.frames
+      if (!frames.length || !this.selectedLabels.length) return null
+      const rawFrame = frames[this.currentFrameIndex]
       if (!rawFrame) return null
       return Object.fromEntries(
         this.selectedLabels.map(k => [k, rawFrame[k]])

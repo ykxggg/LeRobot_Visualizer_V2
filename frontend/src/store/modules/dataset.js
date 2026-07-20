@@ -12,8 +12,6 @@ const state = {
   currentEpisodeId: null,
   /** 当前 episode 的详情 */
   currentEpisode: null,
-  /** 帧数据列表 [{ frameIndex, timestamp, action, observation, ... }] */
-  frames: [],
   /** 参考轨迹数据 */
   refData: {},
   /** 时间轴（秒） */
@@ -54,9 +52,7 @@ const mutations = {
   SET_CURRENT_EPISODE(state, episode) {
     state.currentEpisode = episode
   },
-  SET_FRAMES(state, frames) {
-    state.frames = frames
-  },
+  // SET_FRAMES 已移除：帧数据仅存储在外部 datasetCache 中
   SET_REF_DATA(state, { refData, timeAxis }) {
     state.refData = refData
     state.timeAxis = timeAxis
@@ -133,8 +129,8 @@ const actions = {
     commit('SET_CURRENT_VIDEOS', episodeMeta?.video || [])
     commit('SET_CURRENT_VIDEO_NAMES', Object.keys(episodeMeta?.video || {}))
 
+    // 帧数据仅从 datasetCache 获取，不存入 Vuex state（避免 DevTools 64MB 序列化超限）
     const frames = getEpisodeFrames(episodeId)
-    commit('SET_FRAMES', Object.freeze(frames))
 
     const cameraView = Object.entries(episodeMeta?.video || {}).map(([key, val]) => ({
       key,
@@ -161,47 +157,16 @@ const actions = {
    */
   async loadFromDirectory({ commit }, path) {
     commit('SET_LOADING', true)
-    commit('SET_DATASET_PATH', path)
-    commit('SET_NAV_TITLE', path)
+    commit('SET_NAV_TITLE', 's3_data')
     try {
       const data = await parseDataset(path)
       commit('SET_DATASET', data)
-      commit('SET_DATASET_INFO', data.info)
-      if (data.episodes_meta && data.episodes_meta.length > 0) {
-        const episodes = data.episodes_meta.map((meta, i) => ({
-          episode_id: i,
-          task: meta.tasks[0],
-          timestamp: Object.values(meta['video'])[0].to_timestamp || ''
-        }))
-        commit('SET_EPISODES', episodes)
-      }
-    } catch (e) {
-      console.error('[loadFromDirectory]', e)
-      if (e && e.msg) {
-        this.$message && this.$message.error(e.msg)
-      }
-    } finally {
-      commit('SET_LOADING', false)
-    }
-  },
-
-  async loadFromDirectory({ commit }, path) {
-    commit('SET_LOADING', true)
-    commit('SET_DATASET_PATH', path)
-    commit('SET_NAV_TITLE', path)
-    try {
-      const data = await parseDataset(path)
-      commit('SET_DATASET_INFO', data)
-      if (data.episodes_meta && data.episodes_meta.length > 0) {
-        const episodes = data.episodes_meta.map((meta, i) => ({
-          id: `episode_${i}`,
-          task: (data.tasks && data.tasks[i]) || `episode_${i}`,
-          total_frames: meta.total_frames || 0,
-          fps: (data.info && data.info.fps) || 30,
-          data: data.episodes_data ? data.episodes_data[i] : null
-        }))
-        commit('SET_EPISODES', episodes)
-      }
+      const episodes = data.episodes_meta.map((meta, i) => ({
+        episode_id: i,
+        task: meta.tasks[0],
+        timestamp: Object.values(meta['video'])[0].to_timestamp || ''
+      }))
+      commit('SET_EPISODES', episodes)
     } catch (e) {
       console.error('[loadFromDirectory]', e)
       if (e && e.msg) {

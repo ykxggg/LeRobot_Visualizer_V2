@@ -118,8 +118,6 @@ export default {
     },
 
     videoSrc(cameraKey) {
-      console.log(JSON.stringify(import.meta.env))
-
       if (this.currentEpisodeId === null || this.currentEpisodeId === undefined) return null
       const params = new URLSearchParams({ camera: cameraKey })
       if (this.token) {

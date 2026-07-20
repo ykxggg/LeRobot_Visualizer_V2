@@ -11,6 +11,7 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel
+import threading
 
 logger = logging.getLogger(__name__)
 
@@ -41,9 +42,22 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+global_store: dict[str, Any] = {}
+store_lock = threading.Lock()
+
+def store_get(key: str) -> Any | None:
+    with store_lock:
+        return global_store.get(key, None)
+
+
+def store_set(key: str, value: Any) -> None:
+    with store_lock:
+        global_store[key] = value
+
 
 @app.post("/api/parse")
 def parse_dataset(req: ParseRequest) -> JSONResponse:
+    logger.info(f"parse_dataset req:{req}")
     root = Path(req.path).expanduser().resolve()
     if not root.exists():
         raise HTTPException(status_code=404, detail=f"Dataset path not found: {root}")
@@ -54,13 +68,27 @@ def parse_dataset(req: ParseRequest) -> JSONResponse:
     except Exception as e:
         logger.error("parse_lerobot error: %s", e)
         raise HTTPException(status_code=500, detail=f"parse_lerobot error: {e}")
+    
+    store_set("root", str(root))
+    for i, meta in enumerate(data["episodes_meta"]):
+        store_set(str(i), meta["video"])
 
     return JSONResponse(data)
 
 
 @app.get("/api/video/{episode_id}")
 async def video_stream(episode_id: str, request: Request, camera: str = "up"):
-    video_path = Path(r"C:\GitHub\ykxggg\LeRobot_Visualizer_V2\backend\media\episode_000000_fix.mp4")
+    root = Path(store_get("root"))
+    if not root.exists():
+        raise HTTPException(status_code=404, detail="Dataset path not found")
+    episode_meta = store_get(episode_id)
+    if not episode_meta:
+        raise HTTPException(status_code=404, detail="Episode not found")
+    camera_info = episode_meta[camera]
+    if not camera_info:
+        raise HTTPException(status_code=404, detail=f"Camera {camera} not found")
+    video_path = root / camera_info["path"]
+    logger.info(f"video_path:{video_path}")
     if not video_path.exists():
         raise HTTPException(status_code=404, detail="Video not found")
     file_size = os.path.getsize(video_path)
