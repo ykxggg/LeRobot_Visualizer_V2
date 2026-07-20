@@ -2,6 +2,10 @@
 
 一款针对 **LeRobot** 格式数据集的可视化分析工具。加载本地 LeRobot 数据集，浏览 Episode 列表、播放多相机同步视频、查看轨迹折线图（暂未加载数据）、审查原始观测 JSON 数据，以及运行数据集健康诊断（暂未添加前端接口）。
 
+## 项目视频演示
+<video src="./demo.mp4" controls></video>
+
+
 ## 功能特性
 
 - **📂 本地数据集加载** — 通过顶部导航栏的"浏览"按钮打开任意本地 LeRobot V3 数据集文件夹；后端自动读取 `meta/info.json`、`data/file-*.parquet` 和视频文件
