@@ -1,0 +1,95 @@
+{
+  "version": "0.2.0",
+  "dataset_path": "C:\\GitHub\\ykxggg\\LeRobot_Visualizer_V2\\backend\\LeRobotData\\s3_data",
+  "codebase_version": "v3.0",
+  "total_episodes": 1,
+  "total_frames": 3029,
+  "fps": 29.97,
+  "overall_severity": "WARN",
+  "checks": [
+    {
+      "name": "lerobot V3 format check",
+      "severity": "FAIL",
+      "messages": [
+        {
+          "severity": "FAIL",
+          "message": "data/ uses v2 naming (episode_*.parquet), should be file-*.parquet; data/ contains no file-*.parquet files; Missing meta/episodes/ directory (v3 standard: episodes go under meta/episodes/); videos/ uses v2 naming (episode_*.mp4), should be file-*.mp4; videos/ contains no file-*.mp4 files"
+        },
+        {
+          "severity": "WARN",
+          "message": "Features missing 'dtype': ['base_0_camera/intrinsics', 'base_0_camera/distortion', 'base_0_camera/distortion_model', 'base_0_camera/resolution', 'base_0_camera/extrinsics', 'translation_unit']"
+        },
+        {
+          "severity": "WARN",
+          "message": "Features missing 'shape': ['base_0_camera/intrinsics', 'base_0_camera/distortion', 'base_0_camera/distortion_model', 'base_0_camera/resolution', 'base_0_camera/extrinsics', 'translation_unit']"
+        }
+      ]
+    },
+    {
+      "name": "Temporal Consistency",
+      "severity": "PASS",
+      "messages": [
+        {
+          "severity": "PASS",
+          "message": "All 1 episodes have consistent timestamps and frame indices"
+        }
+      ]
+    },
+    {
+      "name": "Action Quality",
+      "severity": "PASS",
+      "messages": [
+        {
+          "severity": "PASS",
+          "message": "Found action columns: ['action.left_hand_tracks', 'action.right_hand_tracks']"
+        },
+        {
+          "severity": "PASS",
+          "message": "action.left_hand_tracks: Episode 0 has 0 sudden large action jumps"
+        },
+        {
+          "severity": "PASS",
+          "message": "action.right_hand_tracks: Episode 0 has 0 sudden large action jumps"
+        }
+      ]
+    },
+    {
+      "name": "videos",
+      "severity": "PASS",
+      "messages": [
+        {
+          "severity": "PASS",
+          "message": "video has 3029 frames, 101.1 seconds, 29.97 fps same with episode metadata"
+        }
+      ]
+    },
+    {
+      "name": "Data Distribution",
+      "severity": "WARN",
+      "messages": [
+        {
+          "severity": "WARN",
+          "message": "observation.right_hand_mano[10]: 12 extreme outlier(s) (>10 std from mean)"
+        },
+        {
+          "severity": "WARN",
+          "message": "stats.json not found -- cannot compare computed vs stored statistics"
+        }
+      ]
+    },
+    {
+      "name": "Episode Health",
+      "severity": "PASS",
+      "messages": [
+        {
+          "severity": "PASS",
+          "message": "Episode lengths: min=3029, max=3029, mean=3029, median=3029, std=0.0"
+        },
+        {
+          "severity": "PASS",
+          "message": "Episode durations: min=101.1s, max=101.1s, mean=101.1s"
+        }
+      ]
+    }
+  ]
+}

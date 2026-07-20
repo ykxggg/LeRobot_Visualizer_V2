@@ -144,28 +144,26 @@ def run_doctor_checks(target:str, checks:str | None = None) ->str:
     results: list[CheckResult] = []
 
     format_result = _pre_check_file_format(dataset, target)
-    if format_result.severity != Severity.PASS:
-        results.append(format_result)
-    else:
-        pre_checks = {
-            "metadata": _pre_check_metadata,
-        }
-        for name in check_names:
-            try:
-                pre_check_result = None
-                if name in pre_checks:
-                    pre_check_result = pre_checks[name](dataset)
-                if pre_check_result is not None and pre_check_result.severity != Severity.PASS:
-                    results.append(pre_check_result)
-                    continue
-                report = run_checks(dataset, checks=[name])
-                if report.results:
-                    results.append(report.results[0])
-            except Exception as check_err:
-                logger.warning("check '%s' failed (skipping): %s", name, check_err)
-                result = CheckResult(name=name, severity=Severity.FAIL)
-                result.fail(f"Check crashed: {check_err}")
-                results.append(result)
+    results.append(format_result)
+    pre_checks = {
+        "metadata": _pre_check_metadata,
+    }
+    for name in check_names:
+        try:
+            pre_check_result = None
+            if name in pre_checks:
+                pre_check_result = pre_checks[name](dataset)
+            if pre_check_result is not None and pre_check_result.severity != Severity.PASS:
+                results.append(pre_check_result)
+                continue
+            report = run_checks(dataset, checks=[name])
+            if report.results:
+                results.append(report.results[0])
+        except Exception as check_err:
+            logger.warning("check '%s' failed (skipping): %s", name, check_err)
+            result = CheckResult(name=name, severity=Severity.FAIL)
+            result.fail(f"Check crashed: {check_err}")
+            results.append(result)
 
     final_report = DiagnosticReport(
         dataset_path=target,
@@ -478,15 +476,116 @@ def parse_lerobot(root: Path) -> dict[str, Any]:
 
     return result
 
+def cac_hand_move_speed(lerobot_data: dict[str, Any]) -> dict[str, Any]:
+    episodes_data = lerobot_data.get("episodes_data", [])
+
+    result = {}
+
+    for hand_side in ["left", "right"]:
+        tracks_key = f"{hand_side}_hand/tracks"
+        action_key = f"action.{hand_side}_hand_tracks"
+
+        X_speed = []
+        Y_speed = []
+
+        for episode in episodes_data:
+            n_frames = len(episode)
+            for frame_idx, frame in enumerate(episode):
+                is_last_frame = (frame_idx == n_frames - 1)
+
+                current_tracks = frame.get(tracks_key, [])
+                action_tracks = frame.get(action_key, [])
+
+                if is_last_frame or not current_tracks or not action_tracks or len(current_tracks) < 64 or len(action_tracks) < 63:
+                    X_speed.append(None)
+                    Y_speed.append(None)
+                    continue
+
+                current_x = [current_tracks[1 + 3 * i] for i in range(21)]
+                current_y = [current_tracks[2 + 3 * i] for i in range(21)]
+
+                action_x = [action_tracks[3 * i] for i in range(21)]
+                action_y = [action_tracks[1 + 3 * i] for i in range(21)]
+
+                dx = sum(a - c for a, c in zip(action_x, current_x)) / 21
+                dy = sum(a - c for a, c in zip(action_y, current_y)) / 21
+
+                X_speed.append(dx)
+                Y_speed.append(dy)
+
+        result[f"{hand_side}_hand"] = {
+            "X_speed": X_speed,
+            "Y_speed": Y_speed
+        }
+
+    return result
+
+def check_hand_move_speed(speed_data: dict[str, Any]) -> list[str]:
+    import math
+
+    errors: list[str] = []
+    MAX_SPEED_PER_FRAME = 0.05
+    MAX_SPEED_JUMP = 0.03
+
+    for hand_side in ["left_hand", "right_hand"]:
+        hand_data = speed_data.get(hand_side)
+        if not hand_data:
+            errors.append(f"{hand_side}: missing speed data")
+            continue
+
+        for axis in ["X_speed", "Y_speed"]:
+            values = hand_data.get(axis, [])
+            if not values:
+                errors.append(f"{hand_side}/{axis}: empty speed array")
+                continue
+
+            valid_values = []
+            for i, v in enumerate(values):
+                if v is None:
+                    continue
+                if isinstance(v, float) and (math.isnan(v) or math.isinf(v)):
+                    errors.append(f"{hand_side}/{axis}[{i}]: NaN or Inf detected")
+                    continue
+                valid_values.append((i, v))
+
+            if values[-1] is not None:
+                errors.append(f"{hand_side}/{axis}: last frame speed should be None (action is zero-padded), got {values[-1]}")
+
+            for i, v in valid_values:
+                if abs(v) > MAX_SPEED_PER_FRAME:
+                    errors.append(f"{hand_side}/{axis}[{i}]: speed {v:.6f} exceeds max {MAX_SPEED_PER_FRAME} m/frame")
+
+            for k in range(1, len(valid_values)):
+                prev_idx, prev_v = valid_values[k - 1]
+                curr_idx, curr_v = valid_values[k]
+                if curr_idx - prev_idx == 1:
+                    jump = abs(curr_v - prev_v)
+                    if jump > MAX_SPEED_JUMP:
+                        errors.append(
+                            f"{hand_side}/{axis}[{curr_idx}]: speed jump {jump:.6f} "
+                            f"(from {prev_v:.6f} to {curr_v:.6f}) exceeds max {MAX_SPEED_JUMP} m/frame"
+                        )
+
+    return errors
+
 if __name__ == "__main__":
     dataset_path = r"C:\GitHub\ykxggg\LeRobot_Visualizer_V2\backend\LeRobotData\s3_data"
     root = Path(dataset_path).expanduser().resolve()
     res = parse_lerobot(root)
 
+    # result = cac_hand_move_speed(res)
+    # errors = check_hand_move_speed(result)
+    # print(errors)
+    errors = run_doctor_checks(str(root))
+    output_path = root.parent / "check.json"
+    with open(output_path, "w", encoding="utf-8") as f:
+        f.write(errors)
+    print(f"output to path")
+
     # for i in range(len(res["episodes_data"])):
     #     res["episodes_data"][i] = res["episodes_data"][i][:2]
 
-    output_path = root.parent / "parse_result.json"
-    with open(output_path, "w", encoding="utf-8") as f:
-        json.dump(res, f, ensure_ascii=False, indent=2)
-    print(f"Result saved to {output_path}")
+    # output_path = root.parent / "parse_result.json"
+    # with open(output_path, "w", encoding="utf-8") as f:
+    #     json.dump(res, f, ensure_ascii=False, indent=2)
+    # print(f"Result saved to {output_path}")

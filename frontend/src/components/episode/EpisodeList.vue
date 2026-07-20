@@ -21,8 +21,7 @@
         :class="{ active: ep.episode_id === currentEpisodeId }"
         @click="selectEpisode(ep.episode_id)"
       >
-        <div class="episode-task" :title="ep.task">{{ ep.task }}</div>
-        <div class="episode-time">{{ ep.timestamp }}</div>
+        <div class="episode-task" :title="ep.task">{{ ep.task }}&nbsp;&nbsp;Ep: {{ ep.episode_id }}</div>
       </div>
 
       <!-- 空状态 -->
@@ -33,7 +32,7 @@
 
     <!-- 底部统计 -->
     <div class="episode-footer">
-      <span>共 {{ filteredEpisodes.length }} 条任务</span>
+      <span>共 {{ filteredEpisodes.length }} 条Episode</span>
     </div>
   </div>
 </template>
