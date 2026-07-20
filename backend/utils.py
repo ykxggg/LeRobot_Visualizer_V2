@@ -476,6 +476,162 @@ def parse_lerobot(root: Path) -> dict[str, Any]:
 
     return result
 
+def _quat_to_world(transl: "np.ndarray", quat_xyzw: list, camera_pos: "np.ndarray", direction: str = "forward") -> "np.ndarray":
+    from scipy.spatial.transform import Rotation
+
+    qx, qy, qz, qw = float(quat_xyzw[0]), float(quat_xyzw[1]), float(quat_xyzw[2]), float(quat_xyzw[3])
+    rot = Rotation.from_quat([qx, qy, qz, qw])
+
+    if direction == "inverse":
+        rot = rot.inv()
+
+    return rot.apply(transl) + camera_pos
+
+
+def verify_hand_mano_consistency(root: Path, info: dict[str, Any], episodes_data: list[list[dict]], n_samples: int = 100, threshold_m: float = 0.05) -> dict[str, Any]:
+    import numpy as np
+    import random
+
+    features = info.get("features", {})
+    position_key = "base_0_camera/position"
+    quat_key = "base_0_camera/quaternion_xyzw"
+    DIRECTION_PROBE_FRAMES = 10
+
+    results = {}
+
+    for hand_side in ["left", "right"]:
+        tracks_key = f"{hand_side}_hand/tracks"
+        mano_key = f"observation.{hand_side}_hand_mano"
+
+        tracks_spec = features.get(tracks_key)
+        mano_spec = features.get(mano_key)
+        if not tracks_spec or not mano_spec:
+            results[f"{hand_side}_hand"] = {"error": f"Missing {tracks_key} or {mano_key}"}
+            continue
+
+        tracks_shape = tracks_spec.get("shape", [])
+        mano_shape = mano_spec.get("shape", [])
+        if not tracks_shape or not mano_shape:
+            results[f"{hand_side}_hand"] = {"error": f"Missing shape for {tracks_key} or {mano_key}"}
+            continue
+
+        all_frames = []
+        for episode in episodes_data:
+            for frame in episode:
+                tracks = frame.get(tracks_key)
+                mano = frame.get(mano_key)
+                pos = frame.get(position_key)
+                quat = frame.get(quat_key)
+                if tracks is None or mano is None or pos is None or quat is None:
+                    continue
+                if len(tracks) < tracks_shape[0] or len(mano) < mano_shape[0]:
+                    continue
+                if len(pos) < 4 or len(quat) < 5:
+                    continue
+                wrist_mano_camera = np.array([
+                    float(mano[mano_shape[0] - 3]),
+                    float(mano[mano_shape[0] - 2]),
+                    float(mano[mano_shape[0] - 1])
+                ])
+                camera_position = np.array([float(pos[1]), float(pos[2]), float(pos[3])])
+                quat_vals = [float(quat[1]), float(quat[2]), float(quat[3]), float(quat[4])]
+                all_frames.append((tracks, wrist_mano_camera, camera_position, quat_vals))
+
+        if not all_frames:
+            results[f"{hand_side}_hand"] = {"error": "No valid frames found"}
+            continue
+
+        actual_samples = min(n_samples, len(all_frames))
+        sampled = random.sample(all_frames, actual_samples)
+
+        probe_n = min(DIRECTION_PROBE_FRAMES, len(sampled))
+        forward_dists = []
+        inverse_dists = []
+        for i in range(probe_n):
+            tracks, wrist_mano_camera, camera_position, quat_vals = sampled[i]
+            wrist_tracks = np.array([float(tracks[1]), float(tracks[2]), float(tracks[3])])
+            fwd_world = _quat_to_world(wrist_mano_camera, quat_vals, camera_position, "forward")
+            inv_world = _quat_to_world(wrist_mano_camera, quat_vals, camera_position, "inverse")
+            forward_dists.append(float(np.linalg.norm(wrist_tracks - fwd_world)))
+            inverse_dists.append(float(np.linalg.norm(wrist_tracks - inv_world)))
+
+        fwd_mean = sum(forward_dists) / len(forward_dists)
+        inv_mean = sum(inverse_dists) / len(inverse_dists)
+        best_direction = "forward" if fwd_mean <= inv_mean else "inverse"
+        chosen_mean = fwd_mean if best_direction == "forward" else inv_mean
+
+        distances = []
+        per_frame_details = []
+
+        for idx, (tracks, wrist_mano_camera, camera_position, quat_vals) in enumerate(sampled):
+            wrist_tracks = np.array([float(tracks[1]), float(tracks[2]), float(tracks[3])])
+            wrist_mano_world = _quat_to_world(wrist_mano_camera, quat_vals, camera_position, best_direction)
+
+            dist = float(np.linalg.norm(wrist_tracks - wrist_mano_world))
+            distances.append(dist)
+
+            if idx < 5:
+                per_frame_details.append({
+                    "sample_index": idx,
+                    "tracks_wrist": [round(float(wrist_tracks[0]), 6), round(float(wrist_tracks[1]), 6), round(float(wrist_tracks[2]), 6)],
+                    "mano_wrist_camera": [round(float(wrist_mano_camera[0]), 6), round(float(wrist_mano_camera[1]), 6), round(float(wrist_mano_camera[2]), 6)],
+                    "mano_wrist_world": [round(float(wrist_mano_world[0]), 6), round(float(wrist_mano_world[1]), 6), round(float(wrist_mano_world[2]), 6)],
+                    "camera_pos": [round(float(camera_position[0]), 6), round(float(camera_position[1]), 6), round(float(camera_position[2]), 6)],
+                    "euclidean_distance_m": round(dist, 6),
+                })
+
+        mean_dist = sum(distances) / len(distances)
+        max_dist = max(distances)
+        min_dist = min(distances)
+        std_dist = (sum((d - mean_dist) ** 2 for d in distances) / len(distances)) ** 0.5
+        pass_fail = "PASS" if mean_dist <= threshold_m else "FAIL"
+
+        results[f"{hand_side}_hand"] = {
+            "n_sampled_frames": actual_samples,
+            "total_valid_frames": len(all_frames),
+            "quat_direction": best_direction,
+            "quat_direction_probe": {
+                "probe_frames": probe_n,
+                "forward_mean_m": round(fwd_mean, 6),
+                "inverse_mean_m": round(inv_mean, 6),
+                "chosen": best_direction,
+            },
+            "mean_distance_m": round(mean_dist, 6),
+            "max_distance_m": round(max_dist, 6),
+            "min_distance_m": round(min_dist, 6),
+            "std_distance_m": round(std_dist, 6),
+            "threshold_m": threshold_m,
+            "verdict": pass_fail,
+            "verdict_detail": f"Mean distance {mean_dist*100:.2f}cm {'<=' if pass_fail == 'PASS' else '>'} {threshold_m*100:.0f}cm threshold",
+            "first_5_frames": per_frame_details,
+        }
+
+    overall_verdict = "PASS"
+    failure_reasons = []
+    for hand_side in ["left", "right"]:
+        key = f"{hand_side}_hand"
+        r = results.get(key, {})
+        if r.get("verdict") == "FAIL":
+            overall_verdict = "FAIL"
+            failure_reasons.append(f"{key}: mean distance {r.get('mean_distance_m', '?')}m exceeds {threshold_m}m threshold")
+        elif "error" in r:
+            overall_verdict = "ERROR"
+            failure_reasons.append(f"{key}: {r['error']}")
+
+    summary = {
+        "check_name": "hand_tracks_vs_mano_consistency",
+        "description": "Verify that hand tracks wrist position (world frame) matches MANO transl (camera frame) after transforming with per-frame camera pose. Uses scipy.spatial.transform.Rotation and probes both forward (rot.apply) and inverse (rot.inv().apply) directions to auto-detect the correct quaternion convention.",
+        "method": f"Random sample {n_samples} frames. Probe first 10 frames with both forward/inverse rotation, pick direction with smaller mean distance. Transform MANO transl via: world = quat_apply(transl) + camera_position. Compute Euclidean distance against tracks[1:4] (wrist). Fail if mean > {threshold_m*100:.0f}cm.",
+        "coordinate_note": "MANO transl is in per-frame camera local coords. base_0_camera/quaternion_xyzw + base_0_camera/position define head pose. extinsics (I₄) is fixed mount frame. Both forward and inverse quaternion directions are probed to handle left-handed vs right-handed convention.",
+        "overall_verdict": overall_verdict,
+        "threshold_m": threshold_m,
+        "failure_reasons": failure_reasons,
+        "per_hand": results,
+    }
+
+    return summary
+
+
 def cac_hand_move_speed(lerobot_data: dict[str, Any]) -> dict[str, Any]:
     episodes_data = lerobot_data.get("episodes_data", [])
 
@@ -572,7 +728,9 @@ if __name__ == "__main__":
     dataset_path = r"C:\GitHub\ykxggg\LeRobot_Visualizer_V2\backend\LeRobotData\s3_data"
     root = Path(dataset_path).expanduser().resolve()
     res = parse_lerobot(root)
-
+    summery = verify_hand_mano_consistency(root, res["info"], res["episodes_data"])
+    with open(root.parent / "summary.json", "w", encoding="utf-8") as f:
+        f.write(json.dumps(summery, ensure_ascii=False, indent=2))
     # result = cac_hand_move_speed(res)
     # errors = check_hand_move_speed(result)
     # print(errors)

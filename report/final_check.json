@@ -90,6 +90,22 @@
           "message": "Episode durations: min=101.1s, max=101.1s, mean=101.1s"
         }
       ]
+    },
+    {
+      "name": "hand_tracks_vs_mano_consistency",
+      "severity": "FAIL",
+      "threshold_m": 0.05,
+      "method": "Random sample 100 frames. Probe first 10 frames with both forward/inverse rotation, pick direction with smaller mean distance. Transform MANO transl via: world = quat_apply(transl) + camera_position. Compute Euclidean distance against tracks[1:4] (wrist). Fail if mean > 5cm.",
+      "messages": [
+        {
+          "severity": "FAIL",
+          "message": "left_hand: mean distance 0.09544m exceeds 0.05m threshold"
+        },
+                {
+          "severity": "FAIL",
+          "message": "right_hand: mean distance 0.096643m exceeds 0.05m threshold"
+        }
+      ]
     }
   ]
 }

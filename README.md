@@ -130,7 +130,7 @@ LeRobot_Visualizer_V2/
 
 ### 环境要求
 
-- Python 3.12
+- Python 3.12.10
 - Node.js v22.22
 - 本地磁盘上的 LeRobot V3 格式数据集
 
@@ -175,6 +175,16 @@ Vite 开发服务器会将 `/api` 请求代理到 `http://127.0.0.1:7861`（配�
 3. 点击顶部导航栏的 **浏览** 按钮
 4. 输入 LeRobot V3 数据集文件夹的绝对路径
 5. 浏览 Episode、播放视频、审查原始观测数据
+
+### 设计取舍
+1. 使用Web前端，更好的渲染视频，控制时间轴和json信息。
+2. 前端不能访问服务器文件，所以添加一个FastAPI的简易后端。后端会把数据和视频传送给前端。
+3. Vibe Coding使用DeepSeek V4 Flash模型
+4. 数据报告由[NanoAgent](https://github.com/ykxggg/NanoAgent)生成，原材料是LeRobot V3数据集的json文件和report目录下的final_check.json文件。
+
+### 已知限制
+1. 目前只支持提供的文件格式，不支持v2，v3等其他版本。
+2. 前端打开的文件路径，是服务器的路径，暂时没有处理上传文件的情况。
 
 ### 数据集诊断（未完整实现）
 
