@@ -36,11 +36,6 @@ const state = {
 }
 
 const getters = {
-  /** 当前帧的观测数据 */
-  currentFrameData: (state) => {
-    if (!state.frames.length || state.frames.length <= 0) return null
-    return state.frames[state.currentFrameIndex] || null
-  },
   /** 筛选后的 episode 列表 */
   filteredEpisodes: (state) => {
     if (!state.searchQuery) return state.episodes

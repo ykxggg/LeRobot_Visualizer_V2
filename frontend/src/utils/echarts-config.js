@@ -47,9 +47,9 @@ export function generateJointChartOption(timeAxis, jointData, refData, currentTi
   return {
     tooltip: {
       trigger: 'axis',
-      backgroundColor: 'rgba(42, 42, 58, 0.95)',
-      borderColor: '#333',
-      textStyle: { color: '#fff', fontSize: 12 },
+      backgroundColor: 'rgba(255, 255, 255, 0.95)',
+      borderColor: '#ddd',
+      textStyle: { color: '#333', fontSize: 12 },
       formatter: function (params) {
         let result = `<div style="font-weight:bold;margin-bottom:4px">时间: ${params[0].axisValue.toFixed(2)}s</div>`
         params.forEach((p) => {
@@ -67,7 +67,7 @@ export function generateJointChartOption(timeAxis, jointData, refData, currentTi
       data: JOINT_NAMES,
       top: 5,
       right: 20,
-      textStyle: { fontSize: 11, color: '#ccc' },
+      textStyle: { fontSize: 11, color: '#666' },
       icon: 'roundRect',
       itemWidth: 16,
       itemHeight: 2
@@ -82,21 +82,21 @@ export function generateJointChartOption(timeAxis, jointData, refData, currentTi
       type: 'category',
       data: timeAxis,
       boundaryGap: false,
-      axisLine: { lineStyle: { color: '#555' } },
-      axisLabel: { color: '#aaa', fontSize: 10 },
+      axisLine: { lineStyle: { color: '#ddd' } },
+      axisLabel: { color: '#666', fontSize: 10 },
       splitLine: { show: false },
       name: '时间 (s)',
-      nameTextStyle: { color: '#aaa', fontSize: 11 }
+      nameTextStyle: { color: '#666', fontSize: 11 }
     },
     yAxis: {
       type: 'value',
       min: -100,
       max: 120,
       axisLine: { show: false },
-      axisLabel: { color: '#aaa', fontSize: 10 },
-      splitLine: { lineStyle: { color: 'rgba(255,255,255,0.08)' } },
+      axisLabel: { color: '#666', fontSize: 10 },
+      splitLine: { lineStyle: { color: 'rgba(0,0,0,0.08)' } },
       name: '角度 (°)',
-      nameTextStyle: { color: '#aaa', fontSize: 11 }
+      nameTextStyle: { color: '#666', fontSize: 11 }
     },
     dataZoom: [
       {
@@ -111,11 +111,11 @@ export function generateJointChartOption(timeAxis, jointData, refData, currentTi
         end: 100,
         height: 20,
         bottom: 0,
-        borderColor: '#555',
-        backgroundColor: 'rgba(47, 69, 84, 0.8)',
-        fillerColor: 'rgba(64, 158, 255, 0.3)',
+        borderColor: '#ddd',
+        backgroundColor: 'rgba(255, 255, 255, 0.8)',
+        fillerColor: 'rgba(64, 158, 255, 0.15)',
         handleStyle: { color: '#409EFF' },
-        textStyle: { color: '#aaa' }
+        textStyle: { color: '#666' }
       }
     ],
     markLine: currentTime !== null

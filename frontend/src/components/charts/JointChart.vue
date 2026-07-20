@@ -129,7 +129,7 @@ export default {
   flex: 1;
   overflow: hidden;
   padding: 8px;
-  background: #1e1e2e;
+  background: #fff;
   min-height: 200px;
 }
 

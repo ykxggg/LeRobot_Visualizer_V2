@@ -9,22 +9,23 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "vue": "^2.7.16",
-    "vuex": "^3.6.2",
-    "vue-router": "^3.6.5",
-    "element-ui": "^2.15.14",
-    "echarts": "^5.5.0",
     "axios": "^1.6.0",
+    "echarts": "^5.5.0",
+    "element-ui": "^2.15.14",
+    "lodash": "^4.17.21",
     "splitpanes": "^2.4.1",
-    "lodash": "^4.17.21"
+    "vue": "^2.7.16",
+    "vue-json-pretty": "^1.9.5",
+    "vue-router": "^3.6.5",
+    "vuex": "^3.6.2"
   },
   "devDependencies": {
-    "vite": "^5.0.0",
-    "@vitejs/plugin-vue2": "^2.3.0",
-    "vue-template-compiler": "^2.7.16",
     "@babel/core": "^7.23.0",
+    "@vitejs/plugin-vue2": "^2.3.0",
     "eslint": "^8.50.0",
-    "eslint-plugin-vue": "^9.17.0"
+    "eslint-plugin-vue": "^9.17.0",
+    "vite": "^5.0.0",
+    "vue-template-compiler": "^2.7.16"
   },
   "browserslist": [
     "> 1%",
