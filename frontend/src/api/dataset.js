@@ -30,3 +30,12 @@ export function fetchEpisodeDetail(episodeId) {
 export function fetchEpisodeFrames(episodeId, params) {
   return request.get(`/episodes/${episodeId}/frames`, { params })
 }
+
+/**
+ * 解析本地数据集路径，获取数据集信息
+ * @param {string} path - 本地数据集绝对路径
+ * @returns {Promise}
+ */
+export function parseDataset(path) {
+  return request.post('/parse', { path })
+}

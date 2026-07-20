@@ -1,8 +1,9 @@
 // ============================================================
 // 数据集状态模块 - 管理 Episode 列表、帧数据、关节数据
 // ============================================================
-import { JOINT_NAMES } from '@/constants'
-import { generateMockEpisode, generateFrameData, generateJointData } from '@/mock'
+import { loadMockEpisodes } from '@/mock'
+import { parseDataset } from '@/api/dataset'
+import { setDataset, getEpisodeFrames, getEpisodeMeta, getDatasetInfo } from '@/store/cache/datasetCache'
 
 const state = {
   /** 全部 episode 列表 */
@@ -13,8 +14,6 @@ const state = {
   currentEpisode: null,
   /** 帧数据列表 [{ frameIndex, timestamp, action, observation, ... }] */
   frames: [],
-  /** 关节时序数据 { shoulder_pan_pos: [...], ... } */
-  jointData: {},
   /** 参考轨迹数据 */
   refData: {},
   /** 时间轴（秒） */
@@ -22,7 +21,18 @@ const state = {
   /** 搜索关键词 */
   searchQuery: '',
   /** 加载状态 */
-  loading: false
+  loading: false,
+  /** 当前数据集文件夹路径 */
+  datasetPath: '',
+  /** 当前数据集信息 */
+  datasetInfo: null,
+  /** 导航栏标题 */
+  navTitle: '',
+  /** 原始数据集（已移至外部缓存 datasetCache） */
+  currentVideos: [],
+  currentVideoNames: [],
+  cameraViews: [],
+  showLables: ['left_hand/tracks', 'right_hand/tracks']
 }
 
 const getters = {
@@ -37,14 +47,6 @@ const getters = {
     const q = state.searchQuery.toLowerCase()
     return state.episodes.filter((ep) => ep.task.toLowerCase().includes(q))
   },
-  /** 关节数据数组（用于图表） */
-  jointDataArray: (state) => {
-    return JOINT_NAMES.map((name) => ({
-      name,
-      data: state.jointData[name] || [],
-      ref: state.refData[name] || []
-    }))
-  }
 }
 
 const mutations = {
@@ -60,8 +62,7 @@ const mutations = {
   SET_FRAMES(state, frames) {
     state.frames = frames
   },
-  SET_JOINT_DATA(state, { jointData, refData, timeAxis }) {
-    state.jointData = jointData
+  SET_REF_DATA(state, { refData, timeAxis }) {
     state.refData = refData
     state.timeAxis = timeAxis
   },
@@ -71,53 +72,84 @@ const mutations = {
   SET_LOADING(state, loading) {
     state.loading = loading
   },
+  SET_DATASET_PATH(state, path) {
+    state.datasetPath = path
+  },
+  SET_DATASET_INFO(state, info) {
+    state.datasetInfo = info
+  },
+  SET_NAV_TITLE(state, title) {
+    state.navTitle = title
+  },
+  SET_DATASET(state, dataset) {
+    setDataset(dataset)
+  },
   CLEAR_EPISODE_DATA(state) {
     state.currentEpisode = null
     state.frames = []
-    state.jointData = {}
     state.refData = {}
     state.timeAxis = []
-  }
+    state.cameraViews = []
+    state.currentVideos = []
+    state.currentVideoNames = []
+  },
+  SET_CURRENT_VIDEOS(state, videos) {
+    state.currentVideos = videos
+  },
+  SET_CURRENT_VIDEO_NAMES(state, names) {
+    state.currentVideoNames = names
+  },
+  SET_CAMERA_VIEWS(state, views) {
+    state.cameraViews = views
+  },
+  SET_SHOW_LABLE(state, lables) {
+    state.showLables = lables
+  },
 }
 
 const actions = {
-  /**
-   * 加载 episode 列表
-   */
-  loadEpisodes({ commit }) {
+  async loadDataset({ commit }) {
     commit('SET_LOADING', true)
-    // 使用 Mock 数据 - 实际项目改为 API 调用
-    const mockEpisodes = Array.from({ length: 2 }, (_, i) => generateMockEpisode(i))
-    commit('SET_EPISODES', mockEpisodes)
+    commit('SET_NAV_TITLE', 's3_data')
+    const dataset = await loadMockEpisodes()
+    commit('SET_DATASET', dataset)
+    const episodes = dataset.episodes_meta.map((meta, i) => ({
+      episode_id: i,
+      task: meta.tasks[0],
+      timestamp: Object.values(meta['video'])[0].to_timestamp || ''
+    }))
+    commit('SET_EPISODES', episodes)
     commit('SET_LOADING', false)
   },
 
-  /**
-   * 加载指定 episode 的完整数据
-   * 触发后自动重置播放状态
-   */
-  loadEpisodeData({ commit, dispatch }, episodeId) {
+  async loadEpisodeData({ commit, state }, episodeId) {
     commit('SET_CURRENT_EPISODE_ID', episodeId)
     commit('CLEAR_EPISODE_DATA')
 
-    // 从 mock 生成 episode 详情
-    const episode = generateMockEpisode(parseInt(episodeId.replace('episode_', '')) || 0)
+    const episodeMeta = getEpisodeMeta(episodeId)
+    const episode = state.episodes?.[episodeId] || null
     commit('SET_CURRENT_EPISODE', episode)
 
-    // 生成帧数据
-    const totalFrames = episode.total_frames || 383
-    const frames = Array.from({ length: totalFrames }, (_, i) =>
-      generateFrameData(episodeId, i)
-    )
-    commit('SET_FRAMES', frames)
+    if (!episode) return
 
-    // 生成关节时序数据
-    const { jointData, refData, timeAxis } = generateJointData(totalFrames)
-    commit('SET_JOINT_DATA', { jointData, refData, timeAxis })
+    commit('SET_CURRENT_VIDEOS', episodeMeta?.video || [])
+    commit('SET_CURRENT_VIDEO_NAMES', Object.keys(episodeMeta?.video || {}))
 
+    const frames = getEpisodeFrames(episodeId)
+    const showFrames = frames.map(f => Object.fromEntries(state.showLables.map(k => [k, f[k]])))
+    commit('SET_FRAMES', Object.freeze(showFrames))
+
+    const cameraView = Object.entries(episodeMeta?.video || {}).map(([key, val]) => ({
+      key,
+      label: key,
+      path: val.path
+    }))
+    commit('SET_CAMERA_VIEWS', cameraView)
+
+    const totalFrames = episodeMeta?.length || 1
     commit('player/SET_TOTAL_FRAMES', totalFrames, { root: true })
     commit('player/SET_CURRENT_FRAME', 0, { root: true })
-    commit('player/SET_FPS', episode.fps, { root: true })
+    commit('player/SET_FPS', getDatasetInfo()?.fps || 30, { root: true })
   },
 
   /**
@@ -125,6 +157,62 @@ const actions = {
    */
   setSearchQuery({ commit }, query) {
     commit('SET_SEARCH_QUERY', query)
+  },
+
+  /**
+   * 从本地文件夹路径加载数据集（请求后端 /api/parse）
+   */
+  async loadFromDirectory({ commit }, path) {
+    commit('SET_LOADING', true)
+    commit('SET_DATASET_PATH', path)
+    commit('SET_NAV_TITLE', path)
+    try {
+      const data = await parseDataset(path)
+      commit('SET_DATASET', data)
+      commit('SET_DATASET_INFO', data.info)
+      if (data.episodes_meta && data.episodes_meta.length > 0) {
+        const episodes = data.episodes_meta.map((meta, i) => ({
+          episode_id: i,
+          task: meta.tasks[0],
+          timestamp: Object.values(meta['video'])[0].to_timestamp || ''
+        }))
+        commit('SET_EPISODES', episodes)
+      }
+    } catch (e) {
+      console.error('[loadFromDirectory]', e)
+      if (e && e.msg) {
+        this.$message && this.$message.error(e.msg)
+      }
+    } finally {
+      commit('SET_LOADING', false)
+    }
+  },
+
+  async loadFromDirectory({ commit }, path) {
+    commit('SET_LOADING', true)
+    commit('SET_DATASET_PATH', path)
+    commit('SET_NAV_TITLE', path)
+    try {
+      const data = await parseDataset(path)
+      commit('SET_DATASET_INFO', data)
+      if (data.episodes_meta && data.episodes_meta.length > 0) {
+        const episodes = data.episodes_meta.map((meta, i) => ({
+          id: `episode_${i}`,
+          task: (data.tasks && data.tasks[i]) || `episode_${i}`,
+          total_frames: meta.total_frames || 0,
+          fps: (data.info && data.info.fps) || 30,
+          data: data.episodes_data ? data.episodes_data[i] : null
+        }))
+        commit('SET_EPISODES', episodes)
+      }
+    } catch (e) {
+      console.error('[loadFromDirectory]', e)
+      if (e && e.msg) {
+        this.$message && this.$message.error(e.msg)
+      }
+    } finally {
+      commit('SET_LOADING', false)
+    }
   }
 }
 

@@ -8,7 +8,7 @@
             <path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
           </svg>
         </button>
-        <button class="nav-btn">
+        <button class="nav-btn" @click="handleBrowse">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/>
           </svg>
@@ -32,12 +32,21 @@
         </button>
       </div>
       <div class="nav-center">
-        <span class="nav-title">DualPiper Pulling</span>
+        <span class="nav-title">{{ navTitle }}</span>
       </div>
       <div class="nav-right"></div>
     </div>
     <!-- 主体内容 -->
     <AppLayout />
+    <!-- 全局加载遮罩 -->
+    <div v-if="loading" class="global-loading-overlay">
+      <div class="global-loading-spinner">
+        <svg viewBox="0 0 50 50" class="loading-icon">
+          <circle class="loading-ring" cx="25" cy="25" r="20" fill="none" stroke-width="4"/>
+        </svg>
+        <span class="loading-text">加载中...</span>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -47,12 +56,31 @@ import AppLayout from './components/layout/AppLayout.vue'
 export default {
   name: 'App',
   components: { AppLayout },
+  computed: {
+    loading() {
+      return this.$store.state.dataset.loading
+    },
+    navTitle() {
+      return this.$store.state.dataset.navTitle
+    }
+  },
   created() {
-    // 应用启动时：恢复布局和播放状态
     this.$store.dispatch('layout/restoreLayout')
     this.$store.dispatch('player/restorePlaybackState')
-    // 加载 episode 列表
-    this.$store.dispatch('dataset/loadEpisodes')
+    this.$store.dispatch('dataset/loadDataset')
+  },
+  methods: {
+    handleBrowse() {
+      this.$prompt('请输入数据集文件夹的绝对路径', '浏览文件夹', {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        inputPlaceholder: '例如: /home/user/datasets/my_dataset'
+      }).then(({ value }) => {
+        if (value && value.trim()) {
+          this.$store.dispatch('dataset/loadFromDirectory', value.trim())
+        }
+      }).catch(() => {})
+    }
   }
 }
 </script>
@@ -159,6 +187,52 @@ html, body {
 .nav-right {
   flex-shrink: 0;
   width: 160px;
+}
+
+/* 全局加载遮罩 */
+.global-loading-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(255, 255, 255, 0.75);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+}
+
+.global-loading-spinner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.loading-icon {
+  width: 48px;
+  height: 48px;
+  animation: loading-rotate 1.2s linear infinite;
+}
+
+.loading-ring {
+  stroke: #409eff;
+  stroke-linecap: round;
+  stroke-dasharray: 126;
+  stroke-dashoffset: 40;
+}
+
+.loading-text {
+  font-size: 14px;
+  color: #606266;
+  letter-spacing: 1px;
+}
+
+@keyframes loading-rotate {
+  100% {
+    transform: rotate(360deg);
+  }
 }
 
 /* Element UI 全局微调 */

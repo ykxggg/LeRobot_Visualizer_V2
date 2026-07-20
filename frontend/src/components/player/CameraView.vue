@@ -4,8 +4,9 @@
       <div v-for="cam in cameraViews" :key="cam.key" class="camera-tile">
         <div class="camera-label">{{ cam.label }}</div>
         <div class="camera-frame">
-          <template v-if="currentEpisodeId">
+          <template v-if="currentEpisodeId !== null && currentEpisodeId !== undefined">
             <video
+              :key="currentEpisodeId + '-' + cam.key"
               :data-camera="cam.key"
               :src="videoSrc(cam.key)"
               :playbackRate="speed"
@@ -46,7 +47,6 @@
 <script>
 import { mapState } from 'vuex'
 import { CAMERA_VIEWS, API_BASE_URL } from '@/constants'
-import { IS_TEST_ENV, TEST_VIDEO_URL } from '@/mock'
 
 function formatTime(seconds) {
   if (!seconds || !isFinite(seconds)) return '00:00'
@@ -59,7 +59,6 @@ export default {
   name: 'CameraView',
   data() {
     return {
-      cameraViews: CAMERA_VIEWS,
       durations: {},
       bufferedRanges: {},
       videoStates: {},
@@ -69,7 +68,7 @@ export default {
   },
   computed: {
     ...mapState('player', ['currentFrameIndex', 'totalFrames', 'isPlaying', 'speed', 'fps']),
-    ...mapState('dataset', ['currentEpisodeId']),
+    ...mapState('dataset', ['currentEpisodeId', 'currentVideos', 'currentVideoNames', 'cameraViews', 'showLables']),
     token() {
       return this.$store.state.dataset?.currentEpisode?.token || ''
     }
@@ -121,7 +120,7 @@ export default {
     videoSrc(cameraKey) {
       console.log(JSON.stringify(import.meta.env))
 
-      if (!this.currentEpisodeId) return null
+      if (this.currentEpisodeId === null || this.currentEpisodeId === undefined) return null
       const params = new URLSearchParams({ camera: cameraKey })
       if (this.token) {
         params.set('token', this.token)

@@ -5,7 +5,7 @@
       <el-input
         v-model="searchQuery"
         size="small"
-        placeholder="搜索Episode..."
+        placeholder="搜索Episodes..."
         prefix-icon="el-icon-search"
         clearable
         @input="onSearch"
