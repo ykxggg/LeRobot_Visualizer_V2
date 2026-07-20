@@ -216,7 +216,7 @@ def parse_lerobot_dataset_episodes_meta(root: Path, info: dict[str, Any]) -> tup
 
     ep_path = root / "meta" / "episodes.parquet"
     errors: list[str] = []
-
+    video_path_pattern = info.get("video_path")
     try:
         pf = pq.ParquetFile(ep_path)
     except FileNotFoundError:
@@ -226,6 +226,26 @@ def parse_lerobot_dataset_episodes_meta(root: Path, info: dict[str, Any]) -> tup
 
     table = pf.read()
     data = table.to_pylist()
+
+    video_keys = []
+    for feat_name, feat_spec in info.get("features", {}).items():
+        if isinstance(feat_spec, dict) and feat_spec.get("dtype") == "video":
+            video_keys.append(feat_name)
+
+    for row in data:
+        row.setdefault("data",{})["chunk_index"]=row["data/chunk_index"]
+        row["data"]["file_index"]=row["data/file_index"]
+        row["video"]={}
+        for video_key in video_keys:
+            camera_name = video_key.split("/")[0]
+            chunk_index=row[f"videos/{video_key}/chunk_index"]
+            file_index=row[f"videos/{video_key}/file_index"]
+            row["video"].setdefault(camera_name,{})
+            row["video"][camera_name]["path"]=video_path_pattern.format(video_key=video_key, chunk_index=chunk_index, file_index=file_index)
+            row["video"][camera_name]["chunk_index"]=chunk_index
+            row["video"][camera_name]["file_index"]=file_index
+            row["video"][camera_name]["from_timestamp"]=row[f"videos/{video_key}/from_timestamp"]
+            row["video"][camera_name]["to_timestamp"]=row[f"videos/{video_key}/to_timestamp"]
 
     if not data:
         return {}, ["episodes.parquet is empty"]
@@ -272,8 +292,8 @@ def parse_lerobot_dataset_episodes_data(root: Path, info: dict[str, Any], meta: 
     for episode in meta:
         try:
             episode_index = episode.get("episode_index")
-            chunk_index = episode.get("data/chunk_index")
-            file_index = episode.get("data/file_index")
+            chunk_index = episode.get("data").get("chunk_index")
+            file_index = episode.get("data").get("file_index")
         except KeyError:
             errors.append(f"Episode {episode_index}: missing required keys in data")
             continue
@@ -343,73 +363,74 @@ def parse_lerobot_tasks_meta(root: Path) -> tuple[dict[str, Any], list[str]]:
 
     return records, errors
 
+
 def check_lerobot_video(root: Path, info: dict[str, Any], episodes_meta: list[dict[str, Any]]) -> tuple[list[str], list[str]]:
     import av
 
     video_paths: list[str] = []
     errors: list[str] = []
 
-    video_key = None
+    video_keys = []
     for feat_name, feat_spec in info.get("features", {}).items():
         if isinstance(feat_spec, dict) and feat_spec.get("dtype") == "video":
-            video_key = feat_name
-            break
+            video_keys.append(feat_name)
 
-    if video_key is None:
+    if not video_keys:
         return [], ["No video feature found in info.json"]
 
-    video_path_pattern = info.get("video_path", "")
+    video_path_pattern = info.get("video_path")
     fps = info.get("fps")
 
     for episode in episodes_meta:
-        try:
-            episode_index = episode.get("episode_index")
-            chunk_index = episode.get(f"videos/{video_key}/chunk_index")
-            file_index = episode.get(f"videos/{video_key}/file_index")
-        except KeyError:
-            errors.append(f"Episode {episode_index}: missing required keys in video metadata")
-            continue
-        expected_frames = episode.get("length")
+        for video_key in video_keys:
+            try:
+                episode_index = episode.get("episode_index")
+                chunk_index = episode.get(f"videos/{video_key}/chunk_index")
+                file_index = episode.get(f"videos/{video_key}/file_index")
+            except KeyError:
+                errors.append(f"Episode {episode_index}: missing required keys in video metadata")
+                continue
+            expected_frames = episode.get("length")
 
-        try:
-            rel_path = video_path_pattern.format(video_key=video_key, chunk_index=chunk_index, file_index=file_index)
-        except (KeyError, ValueError) as e:
-            errors.append(f"Episode {episode_index}: failed to format video path: {e}")
-            continue
+            try:
+                rel_path = video_path_pattern.format(video_key=video_key, chunk_index=chunk_index, file_index=file_index)
+            except (KeyError, ValueError) as e:
+                errors.append(f"Episode {episode_index}: failed to format video path: {e}")
+                continue
 
-        video_path = root / rel_path
-        if not video_path.exists():
-            errors.append(f"Episode {episode_index}: video not found at {video_path}")
-            continue
+            video_path = root / rel_path
+            if not video_path.exists():
+                errors.append(f"Episode {episode_index}: video not found at {video_path}")
+                continue
 
-        video_paths.append(str(video_path))
+            video_paths.append(str(video_path))
 
-        try:
-            with av.open(str(video_path)) as container:
-                vstream = container.streams.video[0]
-                actual_frames = vstream.frames
-                if vstream.duration is not None and vstream.time_base is not None:
-                    actual_duration = float(vstream.duration * vstream.time_base)
-                else:
-                    actual_duration = container.duration / 1e6 if container.duration else None
-        except Exception as e:
-            errors.append(f"Episode {episode_index}: failed to read video info from {video_path}: {e}")
-            continue
+            try:
+                with av.open(str(video_path)) as container:
+                    vstream = container.streams.video[0]
+                    actual_frames = vstream.frames
+                    if vstream.duration is not None and vstream.time_base is not None:
+                        actual_duration = float(vstream.duration * vstream.time_base)
+                    else:
+                        actual_duration = container.duration / 1e6 if container.duration else None
+            except Exception as e:
+                errors.append(f"Episode {episode_index}: failed to read video info from {video_path}: {e}")
+                continue
 
-        if actual_frames is not None and actual_frames > 0 and expected_frames is not None:
-            if actual_frames != expected_frames:
-                errors.append(
-                    f"Episode {episode_index}: frame count mismatch "
-                    f"(actual={actual_frames}, expected={expected_frames})"
-                )
+            if actual_frames is not None and actual_frames > 0 and expected_frames is not None:
+                if actual_frames != expected_frames:
+                    errors.append(
+                        f"Episode {episode_index}: frame count mismatch "
+                        f"(actual={actual_frames}, expected={expected_frames})"
+                    )
 
-        if fps is not None and actual_duration is not None and expected_frames is not None:
-            expected_duration = expected_frames / fps
-            if abs(actual_duration - expected_duration) > 1.0 / fps:
-                errors.append(
-                    f"Episode {episode_index}: duration mismatch "
-                    f"(actual={actual_duration:.2f}s, expected≈{expected_duration:.2f}s)"
-                )
+            if fps is not None and actual_duration is not None and expected_frames is not None:
+                expected_duration = expected_frames / fps
+                if abs(actual_duration - expected_duration) > 1.0 / fps:
+                    errors.append(
+                        f"Episode {episode_index}: duration mismatch "
+                        f"(actual={actual_duration:.2f}s, expected≈{expected_duration:.2f}s)"
+                    )
 
     return video_paths, errors
 
@@ -423,7 +444,6 @@ def parse_lerobot(root: Path) -> dict[str, Any]:
         "episodes_meta": [],
         "episodes_data": [],
         "tasks": [],
-        "video_paths": [],
         "errors": [],
     }
 
@@ -444,9 +464,8 @@ def parse_lerobot(root: Path) -> dict[str, Any]:
     result["errors"].extend(errs)
     result["tasks"] = task_records
 
-    video_paths, errs = check_lerobot_video(root, info, meta)
+    _, errs = check_lerobot_video(root, info, meta)
     result["errors"].extend(errs)
-    result["video_paths"] = video_paths
 
     return result
 
@@ -455,8 +474,8 @@ if __name__ == "__main__":
     root = Path(dataset_path).expanduser().resolve()
     res = parse_lerobot(root)
 
-    for i in range(len(res["episodes_data"])):
-        res["episodes_data"][i] = res["episodes_data"][i][:2]
+    # for i in range(len(res["episodes_data"])):
+    #     res["episodes_data"][i] = res["episodes_data"][i][:2]
 
     output_path = root.parent / "parse_result.json"
     with open(output_path, "w", encoding="utf-8") as f:
