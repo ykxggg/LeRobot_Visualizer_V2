@@ -209,6 +209,11 @@ def parse_lerobot_dataset_info(root: Path) -> tuple[dict[str, Any], list[str]]:
         if key not in data:
             errors.append(f"Missing required key '{key}' in info.json")
 
+    features: dict = data.get("features", {})
+
+    columns_to_read, _ = get_columns_to_read(features)
+    data['columns']=columns_to_read
+
     return data, errors
 
 def parse_lerobot_dataset_episodes_meta(root: Path, info: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
@@ -272,6 +277,16 @@ def _convert_value_by_dtype(val: Any, col_dtype: str, col_shape: list[int]) -> A
         return list(val)
     return val
 
+def get_columns_to_read(features: dict[str, Any]) -> tuple[list[str], dict[str, Any]]:
+    columns_to_read = []
+    col_specs = {}
+    for col_name, col_spec in features.items():
+        if isinstance(col_spec, dict) and "dtype" in col_spec and "shape" in col_spec:
+            if col_spec["dtype"] != "video":
+                col_specs[col_name] = col_spec
+                columns_to_read.append(col_name)
+    return columns_to_read, col_specs
+
 
 def parse_lerobot_dataset_episodes_data(root: Path, info: dict[str, Any], meta: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
     import pyarrow.parquet as pq
@@ -280,13 +295,7 @@ def parse_lerobot_dataset_episodes_data(root: Path, info: dict[str, Any], meta: 
     data_path_pattern = info.get("data_path", "")
     features: dict = info.get("features", {})
 
-    col_specs = {}
-    columns_to_read = []
-    for col_name, col_spec in features.items():
-        if isinstance(col_spec, dict) and "dtype" in col_spec and "shape" in col_spec:
-            if col_spec["dtype"] != "video":
-                col_specs[col_name] = col_spec
-                columns_to_read.append(col_name)
+    columns_to_read, col_specs = get_columns_to_read(features)
 
     all_data = []
     for episode in meta:

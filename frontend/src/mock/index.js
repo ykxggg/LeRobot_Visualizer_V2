@@ -24,50 +24,6 @@ export async function loadMockEpisodes() {
 }
 
 /**
- * 从本地 parse_result.json 读取 Episode 条目（异步）
- * 若 index 超出范围则 fallback 到动态生成
- * @param {number} index
- * @returns {Promise<Object>}
- */
-export async function generateMockEpisode(index) {
-  try {
-    const data = await loadParseResult()
-    const meta = data.episodes_meta[index]
-    if (meta) {
-      const task = Array.isArray(meta.tasks) ? meta.tasks[0] : meta.tasks
-      const fps = data.info.fps
-      const totalFrames = meta.length
-      const duration = totalFrames / fps
-      return {
-        episode_id: `episode_${meta.episode_index}`,
-        task: task || 'unknown task',
-        total_frames: totalFrames,
-        fps,
-        duration: parseFloat(duration.toFixed(2)),
-        timestamp: `00:${String(Math.floor(duration)).padStart(2, '0')}`
-      }
-    }
-  } catch (e) {
-    console.warn('[mock] 读取 parse_result.json 失败，使用 fallback 数据', e)
-  }
-
-  const id = `episode_${index}`
-  const totalFrames = 3029
-  const fps = 29.97
-  const duration = totalFrames / fps
-  const taskIndex = index % FALLBACK_TASKS.length
-
-  return {
-    episode_id: id,
-    task: FALLBACK_TASKS[taskIndex],
-    total_frames: totalFrames,
-    fps,
-    duration: parseFloat(duration.toFixed(2)),
-    timestamp: `00:${String(Math.floor(duration)).padStart(2, '0')}`
-  }
-}
-
-/**
  * 生成单帧观测数据
  * @param {string} episodeId
  * @param {number} frameIndex

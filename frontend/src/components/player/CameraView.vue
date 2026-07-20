@@ -68,7 +68,7 @@ export default {
   },
   computed: {
     ...mapState('player', ['currentFrameIndex', 'totalFrames', 'isPlaying', 'speed', 'fps']),
-    ...mapState('dataset', ['currentEpisodeId', 'currentVideos', 'currentVideoNames', 'cameraViews', 'showLables']),
+    ...mapState('dataset', ['currentEpisodeId', 'currentVideos', 'currentVideoNames', 'cameraViews']),
     token() {
       return this.$store.state.dataset?.currentEpisode?.token || ''
     }

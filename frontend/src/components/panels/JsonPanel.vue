@@ -2,6 +2,27 @@
   <div class="json-panel-container">
     <div class="json-toolbar">
       <el-button size="mini" @click="copyJson">{{ copyBtnText }}</el-button>
+      <el-popover
+        placement="bottom"
+        trigger="click"
+        v-model="popoverVisible"
+        :width="220"
+      >
+        <div class="label-selector">
+          <div
+            v-for="col in dataColumns"
+            :key="col"
+            class="label-option"
+            :class="{ active: selectedLabels.includes(col) }"
+            @click="toggleLabel(col)"
+          >
+            <span class="label-check">{{ selectedLabels.includes(col) ? '✓' : '' }}</span>
+            <span>{{ col }}</span>
+          </div>
+          <div v-if="!dataColumns.length" class="label-empty">暂无可用列</div>
+        </div>
+        <el-button slot="reference" size="mini">添加</el-button>
+      </el-popover>
     </div>
     <div class="json-content" ref="jsonContent">
       <vue-json-pretty
@@ -14,6 +35,18 @@
         :show-icon="true"
       />
       <div v-else class="json-empty">暂无帧数据</div>
+    </div>
+    <div v-if="selectedLabels.length" class="labels-bar">
+      <span class="labels-bar-title">Labels:</span>
+      <el-tag
+        v-for="label in selectedLabels"
+        :key="label"
+        closable
+        size="small"
+        @close="removeLabel(label)"
+      >
+        {{ label }}
+      </el-tag>
     </div>
   </div>
 </template>
@@ -29,15 +62,21 @@ export default {
   components: { VueJsonPretty },
   data() {
     return {
-      copyBtnText: '复制'
+      copyBtnText: '复制',
+      popoverVisible: false,
+      selectedLabels: []
     }
   },
   computed: {
     ...mapState('player', ['currentFrameIndex', 'totalFrames']),
-    ...mapState('dataset', ['frames']),
+    ...mapState('dataset', ['frames', 'dataColumns']),
     currentFrameData() {
-      if (!this.frames?.length) return null
-      return this.frames[this.currentFrameIndex] || null
+      if (!this.frames?.length || !this.selectedLabels.length) return null
+      const rawFrame = this.frames[this.currentFrameIndex]
+      if (!rawFrame) return null
+      return Object.fromEntries(
+        this.selectedLabels.map(k => [k, rawFrame[k]])
+      )
     }
   },
   watch: {
@@ -46,6 +85,20 @@ export default {
     }
   },
   methods: {
+    toggleLabel(col) {
+      const idx = this.selectedLabels.indexOf(col)
+      if (idx > -1) {
+        this.selectedLabels.splice(idx, 1)
+      } else {
+        this.selectedLabels.push(col)
+      }
+    },
+    removeLabel(label) {
+      const idx = this.selectedLabels.indexOf(label)
+      if (idx > -1) {
+        this.selectedLabels.splice(idx, 1)
+      }
+    },
     async copyJson() {
       const data = this.currentFrameData
       if (!data) return
@@ -114,6 +167,85 @@ export default {
   font-size: 12px;
   text-align: center;
   padding-top: 40px;
+}
+
+.labels-bar {
+  flex-shrink: 0;
+  padding: 6px 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  border-top: 1px solid #e4e7ed;
+  background: #fafafa;
+}
+
+.labels-bar-title {
+  font-size: 11px;
+  color: #666;
+  margin-right: 4px;
+  white-space: nowrap;
+}
+
+.labels-bar .el-tag {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+}
+
+.label-selector {
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.label-option {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  cursor: pointer;
+  font-size: 12px;
+  border-radius: 4px;
+  transition: background 0.15s;
+}
+
+.label-option:hover {
+  background: #f0f5ff;
+}
+
+.label-option.active {
+  color: #409eff;
+  font-weight: 500;
+}
+
+.label-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border: 1px solid #dcdfe6;
+  border-radius: 3px;
+  font-size: 11px;
+  color: #fff;
+  background: #fff;
+  flex-shrink: 0;
+  transition: all 0.15s;
+}
+
+.label-option.active .label-check {
+  background: #409eff;
+  border-color: #409eff;
+  color: #fff;
+}
+
+.label-empty {
+  color: #999;
+  font-size: 12px;
+  text-align: center;
+  padding: 20px 0;
 }
 
 /* vue-json-pretty 浅色主题覆盖 */

@@ -32,7 +32,7 @@ const state = {
   currentVideos: [],
   currentVideoNames: [],
   cameraViews: [],
-  showLables: ['left_hand/tracks', 'right_hand/tracks']
+  dataColumns:[]
 }
 
 const getters = {
@@ -87,6 +87,7 @@ const mutations = {
     state.cameraViews = []
     state.currentVideos = []
     state.currentVideoNames = []
+    state.dataColumns = []
   },
   SET_CURRENT_VIDEOS(state, videos) {
     state.currentVideos = videos
@@ -97,9 +98,9 @@ const mutations = {
   SET_CAMERA_VIEWS(state, views) {
     state.cameraViews = views
   },
-  SET_SHOW_LABLE(state, lables) {
-    state.showLables = lables
-  },
+  SET_DATA_COLUMNS(state, columns) {
+    state.dataColumns = columns
+  }
 }
 
 const actions = {
@@ -127,12 +128,13 @@ const actions = {
 
     if (!episode) return
 
+    commit('SET_DATA_COLUMNS', getDatasetInfo()?.columns || [])
+
     commit('SET_CURRENT_VIDEOS', episodeMeta?.video || [])
     commit('SET_CURRENT_VIDEO_NAMES', Object.keys(episodeMeta?.video || {}))
 
     const frames = getEpisodeFrames(episodeId)
-    const showFrames = frames.map(f => Object.fromEntries(state.showLables.map(k => [k, f[k]])))
-    commit('SET_FRAMES', Object.freeze(showFrames))
+    commit('SET_FRAMES', Object.freeze(frames))
 
     const cameraView = Object.entries(episodeMeta?.video || {}).map(([key, val]) => ({
       key,
