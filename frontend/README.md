@@ -68,7 +68,7 @@ frontend/
 │             │         相机视图 (Tabs: up/side)       │
 │  任务列表    │                                      │
 │  (左侧栏)    ├──────────────────────┬───────────────┤
-│             │   折线图 (6 关节)     │  原始消息 JSON  │
+│             │   折线图              │  原始消息 JSON  │
 │             │   ECharts 时序曲线    │  深色代码高亮   │
 ├─────────────┴──────────────────────┴───────────────┤
 │              底部播放控制栏                          │
@@ -77,7 +77,7 @@ frontend/
 
 - **左侧边栏**：任务列表 + 搜索筛选，点击切换 episode
 - **右上区域**：相机同步视频帧（Tabs 切换 up/side 视角，Canvas 模拟帧）
-- **左下区域**：ECharts 6 关节时序折线图（实线实际值 + 虚线参考值 + 红色时间游标）
+- **左下区域**：ECharts 时序折线图（实线实际值 + 虚线参考值 + 红色时间游标）
 - **右下区域**：原始观测 JSON 面板（语法高亮、复制、格式化）
 
 所有面板支持拖拽调整尺寸和折叠，尺寸持久化到 localStorage。
@@ -99,17 +99,11 @@ frontend/
 - FPS 显示
 
 ### 数据可视化
-- ECharts 5 渲染 6 条关节时序曲线（shoulder_pan / shoulder_lift / elbow_flex / wrist_flex / wrist_roll / gripper）
+- ECharts 5 渲染时序曲线（shoulder_pan / shoulder_lift / elbow_flex / wrist_flex / wrist_roll / gripper）
 - 实线 = 实际轨迹，虚线 = 参考轨迹
 - 红色竖线标记当前播放时间
 - 支持缩放、框选、hover 显示全部关节数值
 
-### Mock 数据
-内置 Mock 数据生成器，无需后端即可运行：
-- 15 种不同任务描述
-- 每个 episode 300-499 帧
-- 6 维关节位姿正弦波变化
-- Canvas 绘制模拟视频帧（含机械臂动画 + 橙色目标框）
 
 ## 快速开始
 
@@ -148,4 +142,4 @@ npm run preview
 
 ### 与后端集成
 
-`vite.config.js` 中已配置 `/api` 代理到 `http://localhost:8000`，按需修改目标地址。Mock 数据替换为真实 API 调用即可。
+`vite.config.js` 中已配置 `/api` 代理到 `http://127.0.0.1:7861`，按需修改目标地址。
