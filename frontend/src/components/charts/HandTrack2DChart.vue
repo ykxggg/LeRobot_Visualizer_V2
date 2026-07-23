@@ -1,8 +1,31 @@
 <template>
   <div class="hand-track-2d-chart">
     <canvas ref="canvasRef" class="projection-canvas"></canvas>
+    <button class="coord-toggle-btn" @click="showCoordinates = !showCoordinates" :title="showCoordinates ? '隐藏坐标' : '显示坐标'">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polyline points="4 7 4 4 7 4"></polyline>
+        <polyline points="17 4 20 4 20 7"></polyline>
+        <polyline points="20 17 20 20 17 20"></polyline>
+        <polyline points="7 20 4 20 4 17"></polyline>
+        <rect x="9" y="9" width="6" height="6"></rect>
+      </svg>
+    </button>
+    <div v-show="showCoordinates" class="coord-panel">
+      <div class="coord-panel-title">坐标值</div>
+      <div class="coord-panel-body">
+        <div v-if="leftCoordText" class="coord-group">
+          <div class="coord-group-header left">左手</div>
+          <pre class="coord-text">{{ leftCoordText }}</pre>
+        </div>
+        <div v-if="rightCoordText" class="coord-group">
+          <div class="coord-group-header right">右手</div>
+          <pre class="coord-text">{{ rightCoordText }}</pre>
+        </div>
+        <div v-if="!leftCoordText && !rightCoordText" class="coord-empty">无数据</div>
+      </div>
+    </div>
     <div class="info-overlay">
-      <span class="info-text">帧: {{ displayFrame }} | X-Z 平面投影 (Z↑ X←)</span>
+      <span class="info-text">帧: {{ displayFrame }} | X-Y 平面投影 (Y↑ X←)</span>
       <span class="info-hint">左手(暖色) · 右手(冷色)</span>
     </div>
   </div>
@@ -43,11 +66,18 @@ export default {
   data() {
     return {
       displayFrame: 0,
+      showCoordinates: false,
     }
   },
   computed: {
     ...mapState('dataset', ['currentEpisodeId']),
     ...mapState('player', ['currentFrameIndex']),
+    leftCoordText() {
+      return this.getCoordText('left_hand/tracks')
+    },
+    rightCoordText() {
+      return this.getCoordText('right_hand/tracks')
+    },
   },
   watch: {
     currentFrameIndex() {
@@ -130,28 +160,23 @@ export default {
       ctx.fillStyle = '#1a1a2e'
       ctx.fillRect(0, 0, w, h)
 
-      let allCentered = []
+      let allRaw = []
       if (hasLeft) {
-        allCentered = allCentered.concat(this.centerPositions(this.extractPositions(leftTracks)))
+        allRaw = allRaw.concat(this.extractPositions(leftTracks))
       }
       if (hasRight) {
-        allCentered = allCentered.concat(this.centerPositions(this.extractPositions(rightTracks)))
+        allRaw = allRaw.concat(this.extractPositions(rightTracks))
       }
 
       let maxDist = 0.1
-      for (const p of allCentered) {
-        const d = Math.sqrt(p.x * p.x + p.z * p.z)
+      for (const p of allRaw) {
+        const d = Math.sqrt(p.x * p.x + p.y * p.y)
         if (d > maxDist) maxDist = d
       }
       const scale = (Math.min(drawW, drawH) * 0.4) / maxDist
 
       const cx = w / 2
       const cy = h / 2
-
-      const project = (px, pz) => ({
-        sx: cx - px * scale,
-        sy: cy - pz * scale,
-      })
 
       this.drawGrid(ctx, w, h, margin, cx, cy, scale)
 
@@ -202,17 +227,17 @@ export default {
       ctx.textAlign = 'center'
       ctx.textBaseline = 'top'
       ctx.fillStyle = '#ff6b6b'
-      ctx.fillText('X \u2190', margin + 12, cy + 4)
-      ctx.fillStyle = '#4488ff'
-      ctx.fillText('Z \u2191', cx + 4, margin + 2)
+      ctx.fillText('X \u2192', margin + 12, cy + 4)
+      ctx.fillStyle = '#44ff44'
+      ctx.fillText('Y \u2193', cx + 4, margin + 2)
     },
 
     drawHand(ctx, tracks, scale, cx, cy, colors, boneColor, radius) {
-      const positions = this.centerPositions(this.extractPositions(tracks))
+      const positions = this.extractPositions(tracks)
 
       const proj = positions.map(p => ({
-        sx: cx - p.x * scale,
-        sy: cy - p.z * scale,
+        sx: cx + p.x * scale,
+        sy: cy + p.y * scale,
       }))
 
       ctx.strokeStyle = boneColor
@@ -238,6 +263,24 @@ export default {
         }
       }
     },
+
+    getCoordText(handKey) {
+      if (this.currentEpisodeId === null || this.currentEpisodeId === undefined) return ''
+      const frames = getEpisodeFrames(this.currentEpisodeId)
+      if (!frames || !frames[this.currentFrameIndex]) return ''
+      const tracks = frames[this.currentFrameIndex][handKey]
+      if (!tracks || tracks.length < 64) return ''
+
+      const lines = []
+      for (let k = 0; k < 21; k++) {
+        const idx = 1 + k * 3
+        const x = tracks[idx].toFixed(4)
+        const y = tracks[idx + 1].toFixed(4)
+        const z = tracks[idx + 2].toFixed(4)
+        lines.push(`${k.toString().padStart(2)}: (${x}, ${y}, ${z})`)
+      }
+      return lines.join('\n')
+    },
   },
 }
 </script>
@@ -255,6 +298,100 @@ export default {
   width: 100%;
   height: 100%;
   display: block;
+}
+
+.coord-toggle-btn {
+  position: absolute;
+  top: 6px;
+  right: 10px;
+  z-index: 10;
+  width: 28px;
+  height: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.45);
+  color: rgba(255, 255, 255, 0.7);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+}
+
+.coord-toggle-btn:hover {
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+.coord-panel {
+  position: absolute;
+  top: 38px;
+  right: 10px;
+  z-index: 10;
+  width: 260px;
+  max-height: calc(100% - 56px);
+  background: rgba(10, 10, 30, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  backdrop-filter: blur(8px);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.coord-panel-title {
+  padding: 6px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.04);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.coord-panel-body {
+  overflow-y: auto;
+  padding: 6px 10px 10px;
+}
+
+.coord-group {
+  margin-top: 6px;
+}
+
+.coord-group:first-child {
+  margin-top: 0;
+}
+
+.coord-group-header {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 0 4px;
+}
+
+.coord-group-header.left {
+  color: #ff6b6b;
+}
+
+.coord-group-header.right {
+  color: #66b3ff;
+}
+
+.coord-text {
+  font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+  font-size: 10px;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.75);
+  margin: 0;
+  white-space: pre;
+}
+
+.coord-empty {
+  color: rgba(255, 255, 255, 0.3);
+  font-size: 12px;
+  text-align: center;
+  padding: 20px 0;
 }
 
 .info-overlay {

@@ -210,6 +210,31 @@ export default {
       const arrowZ = new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), origin, length, 0x4488ff, headLength, headWidth)
       this.scene.add(arrowZ)
 
+      const makeLabel = (text, color, pos) => {
+        const canvas = document.createElement('canvas')
+        canvas.width = 64
+        canvas.height = 64
+        const ctx = canvas.getContext('2d')
+        ctx.fillStyle = color
+        ctx.font = 'bold 48px Arial'
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        ctx.fillText(text, 32, 32)
+        const texture = new THREE.CanvasTexture(canvas)
+        const material = new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false })
+        const sprite = new THREE.Sprite(material)
+        sprite.position.copy(pos)
+        sprite.scale.set(0.06, 0.06, 1)
+        this.scene.add(sprite)
+      }
+
+      const tipX = new THREE.Vector3(length + 0.02, -0.04, 0)
+      const tipY = new THREE.Vector3(0, -0.04 + length + 0.02, 0)
+      const tipZ = new THREE.Vector3(0, -0.04, length + 0.02)
+      makeLabel('X', '#ff4444', tipX)
+      makeLabel('Y', '#44ff44', tipY)
+      makeLabel('Z', '#4488ff', tipZ)
+
       this.isInitialized = true
       this.animate()
     },
