@@ -201,8 +201,8 @@ export default {
 
     /** 创建 21 个关节点的球体 Mesh（左手） */
     initJointSpheres() {
-      const jointGeometry = new THREE.SphereGeometry(0.008, 12, 12)
-      const tipGeometry = new THREE.SphereGeometry(0.012, 12, 12)
+      const jointGeometry = new THREE.SphereGeometry(0.004, 12, 12)
+      const tipGeometry = new THREE.SphereGeometry(0.004, 12, 12)
 
       this.jointSpheres = []
       for (let i = 0; i < 21; i++) {
@@ -225,7 +225,7 @@ export default {
     /** 创建 21 个关节点的球体 Mesh（右手，冷色调） */
     initRightJointSpheres() {
       const jointGeometry = new THREE.SphereGeometry(0.004, 12, 12)
-      const tipGeometry = new THREE.SphereGeometry(0.006, 12, 12)
+      const tipGeometry = new THREE.SphereGeometry(0.004, 12, 12)
 
       this.rightJointSpheres = []
       for (let i = 0; i < 21; i++) {

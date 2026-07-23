@@ -157,6 +157,8 @@ const actions = {
    */
   async loadFromDirectory({ commit }, path) {
     commit('SET_LOADING', true)
+    debugger
+    commit('SET_DATASET_PATH', path)
     commit('SET_NAV_TITLE', 's3_data')
     try {
       const data = await parseDataset(path)

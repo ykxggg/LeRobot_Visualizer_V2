@@ -26,7 +26,7 @@
     </div>
     <div class="info-overlay">
       <span class="info-text">帧: {{ displayFrame }} | 左手(暖色) · 右手(冷色)</span>
-      <!-- <span class="info-hint">左手(暖色) · 右手(冷色)</span> -->
+      <span class="info-hint">滚轮缩放</span>
     </div>
   </div>
 </template>
@@ -67,6 +67,7 @@ export default {
     return {
       displayFrame: 0,
       showCoordinates: false,
+      zoomLevel: 1,
     }
   },
   computed: {
@@ -88,10 +89,24 @@ export default {
     this.$nextTick(() => this.draw())
     this.resizeObserver = new ResizeObserver(() => this.draw())
     this.resizeObserver.observe(this.$refs.canvasRef.parentElement)
+    const canvas = this.$refs.canvasRef
+    if (canvas) {
+      this._onWheel = (e) => {
+        e.preventDefault()
+        this.zoomLevel *= e.deltaY > 0 ? 0.9 : 1.1
+        this.zoomLevel = Math.max(0.2, Math.min(10, this.zoomLevel))
+        this.draw()
+      }
+      canvas.addEventListener('wheel', this._onWheel, { passive: false })
+    }
   },
   beforeDestroy() {
     if (this.resizeObserver) {
       this.resizeObserver.disconnect()
+    }
+    const canvas = this.$refs.canvasRef
+    if (canvas && this._onWheel) {
+      canvas.removeEventListener('wheel', this._onWheel)
     }
   },
   methods: {
@@ -173,7 +188,7 @@ export default {
         const d = Math.sqrt(p.x * p.x + p.y * p.y)
         if (d > maxDist) maxDist = d
       }
-      const scale = (Math.min(drawW, drawH) * 0.4) / maxDist
+      const scale = (Math.min(drawW, drawH) * 0.4 * this.zoomLevel) / maxDist
 
       const cx = w / 2
       const cy = h / 2
@@ -181,10 +196,10 @@ export default {
       this.drawGrid(ctx, w, h, margin, cx, cy, scale)
 
       if (hasLeft) {
-        this.drawHand(ctx, leftTracks, scale, cx, cy, LEFT_JOINT_COLORS, 'rgba(136,136,204,0.7)', 2.5)
+        this.drawHand(ctx, leftTracks, scale, cx, cy, LEFT_JOINT_COLORS, 'rgba(136,136,204,0.7)', 1)
       }
       if (hasRight) {
-        this.drawHand(ctx, rightTracks, scale, cx, cy, RIGHT_JOINT_COLORS, 'rgba(68,170,204,0.7)', 2)
+        this.drawHand(ctx, rightTracks, scale, cx, cy, RIGHT_JOINT_COLORS, 'rgba(68,170,204,0.7)', 1)
       }
     },
 

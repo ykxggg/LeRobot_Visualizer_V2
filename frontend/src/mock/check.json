@@ -1,0 +1,398 @@
+{
+  "version": "0.2.0",
+  "dataset_path": "C:\\GitHub\\ykxggg\\LeRobot_Visualizer_V2\\backend\\LeRobotData\\s3_data",
+  "dataset_name": null,
+  "codebase_version": "v3.0",
+  "format_version": null,
+  "total_episodes": 1,
+  "total_frames": 3029,
+  "fps": 29.97,
+  "overall_severity": "FAIL",
+  "checks": [
+    {
+      "name": "v3_directory_structure",
+      "severity": "FAIL",
+      "messages": [
+        {
+          "severity": "FAIL",
+          "message": "data/ uses v2 naming (episode_*.parquet), should be file-*.parquet; data/ contains no file-*.parquet files; Missing meta/episodes/ directory (v3 standard: episodes go under meta/episodes/); videos/ uses v2 naming (episode_*.mp4), should be file-*.mp4; videos/ contains no file-*.mp4 files"
+        }
+      ]
+    },
+    {
+      "name": "metadata",
+      "severity": "FAIL",
+      "messages": [
+        {
+          "severity": "FAIL",
+          "message": "Features missing 'dtype': ['base_0_camera/intrinsics', 'base_0_camera/distortion', 'base_0_camera/distortion_model', 'base_0_camera/resolution', 'base_0_camera/extrinsics', 'translation_unit']"
+        },
+        {
+          "severity": "FAIL",
+          "message": "Features missing 'shape': ['base_0_camera/intrinsics', 'base_0_camera/distortion', 'base_0_camera/distortion_model', 'base_0_camera/resolution', 'base_0_camera/extrinsics', 'translation_unit']"
+        }
+      ]
+    },
+    {
+      "name": "Temporal Consistency",
+      "severity": "PASS",
+      "messages": [
+        {
+          "severity": "PASS",
+          "message": "All 1 episodes have consistent timestamps and frame indices"
+        }
+      ]
+    },
+    {
+      "name": "Action Quality",
+      "severity": "WARN",
+      "messages": [
+        {
+          "severity": "PASS",
+          "message": "Found action columns: ['action.left_hand_tracks', 'action.right_hand_tracks']"
+        },
+        {
+          "severity": "WARN",
+          "message": "action.left_hand_tracks: Episode 0 has 1 sudden large action jumps (>8 std mean across dims)"
+        },
+        {
+          "severity": "WARN",
+          "message": "action.right_hand_tracks: Episode 0 has 1 sudden large action jumps (>8 std mean across dims)"
+        }
+      ]
+    },
+    {
+      "name": "videos",
+      "severity": "FAIL",
+      "messages": [
+        {
+          "severity": "FAIL",
+          "message": "Check crashed: 'list' object has no attribute 'get'"
+        }
+      ]
+    },
+    {
+      "name": "Data Distribution",
+      "severity": "WARN",
+      "messages": [
+        {
+          "severity": "WARN",
+          "message": "observation.left_hand_mano[48]: zero variance (constant value 0.0000)"
+        },
+        {
+          "severity": "WARN",
+          "message": "observation.left_hand_mano[49]: zero variance (constant value 0.0000)"
+        },
+        {
+          "severity": "WARN",
+          "message": "observation.left_hand_mano[50]: zero variance (constant value 0.0000)"
+        },
+        {
+          "severity": "WARN",
+          "message": "observation.left_hand_mano[51]: zero variance (constant value 0.0000)"
+        },
+        {
+          "severity": "WARN",
+          "message": "observation.left_hand_mano[52]: zero variance (constant value 0.0000)"
+        },
+        {
+          "severity": "WARN",
+          "message": "observation.left_hand_mano[53]: zero variance (constant value 0.0000)"
+        },
+        {
+          "severity": "WARN",
+          "message": "observation.left_hand_mano[54]: zero variance (constant value 0.0000)"
+        },
+        {
+          "severity": "WARN",
+          "message": "observation.left_hand_mano[55]: zero variance (constant value 0.0000)"
+        },
+        {
+          "severity": "WARN",
+          "message": "observation.left_hand_mano[56]: zero variance (constant value 0.0000)"
+        },
+        {
+          "severity": "WARN",
+          "message": "observation.left_hand_mano[57]: zero variance (constant value 0.0000)"
+        },
+        {
+          "severity": "WARN",
+          "message": "observation.right_hand_mano[10]: 12 extreme outlier(s) (>10 std from mean)"
+        },
+        {
+          "severity": "WARN",
+          "message": "observation.right_hand_mano[48]: zero variance (constant value 0.0000)"
+        },
+        {
+          "severity": "WARN",
+          "message": "observation.right_hand_mano[49]: zero variance (constant value 0.0000)"
+        },
+        {
+          "severity": "WARN",
+          "message": "observation.right_hand_mano[50]: zero variance (constant value 0.0000)"
+        },
+        {
+          "severity": "WARN",
+          "message": "observation.right_hand_mano[51]: zero variance (constant value 0.0000)"
+        },
+        {
+          "severity": "WARN",
+          "message": "observation.right_hand_mano[52]: zero variance (constant value 0.0000)"
+        },
+        {
+          "severity": "WARN",
+          "message": "observation.right_hand_mano[53]: zero variance (constant value 0.0000)"
+        },
+        {
+          "severity": "WARN",
+          "message": "observation.right_hand_mano[54]: zero variance (constant value 0.0000)"
+        },
+        {
+          "severity": "WARN",
+          "message": "observation.right_hand_mano[55]: zero variance (constant value 0.0000)"
+        },
+        {
+          "severity": "WARN",
+          "message": "observation.right_hand_mano[56]: zero variance (constant value 0.0000)"
+        },
+        {
+          "severity": "WARN",
+          "message": "observation.right_hand_mano[57]: zero variance (constant value 0.0000)"
+        },
+        {
+          "severity": "WARN",
+          "message": "action.left_hand_tracks[17]: 1 extreme outlier(s) (>10 std from mean)"
+        },
+        {
+          "severity": "WARN",
+          "message": "action.left_hand_tracks[20]: 1 extreme outlier(s) (>10 std from mean)"
+        },
+        {
+          "severity": "WARN",
+          "message": "action.left_hand_tracks[23]: 1 extreme outlier(s) (>10 std from mean)"
+        },
+        {
+          "severity": "WARN",
+          "message": "action.left_hand_tracks[29]: 1 extreme outlier(s) (>10 std from mean)"
+        },
+        {
+          "severity": "WARN",
+          "message": "action.left_hand_tracks[32]: 1 extreme outlier(s) (>10 std from mean)"
+        },
+        {
+          "severity": "WARN",
+          "message": "action.left_hand_tracks[35]: 1 extreme outlier(s) (>10 std from mean)"
+        },
+        {
+          "severity": "WARN",
+          "message": "action.left_hand_tracks[38]: 1 extreme outlier(s) (>10 std from mean)"
+        },
+        {
+          "severity": "WARN",
+          "message": "action.left_hand_tracks[41]: 1 extreme outlier(s) (>10 std from mean)"
+        },
+        {
+          "severity": "WARN",
+          "message": "action.left_hand_tracks[44]: 1 extreme outlier(s) (>10 std from mean)"
+        },
+        {
+          "severity": "WARN",
+          "message": "action.left_hand_tracks[47]: 1 extreme outlier(s) (>10 std from mean)"
+        },
+        {
+          "severity": "WARN",
+          "message": "action.left_hand_tracks[50]: 1 extreme outlier(s) (>10 std from mean)"
+        },
+        {
+          "severity": "WARN",
+          "message": "action.left_hand_tracks[53]: 1 extreme outlier(s) (>10 std from mean)"
+        },
+        {
+          "severity": "WARN",
+          "message": "action.left_hand_tracks[56]: 1 extreme outlier(s) (>10 std from mean)"
+        },
+        {
+          "severity": "WARN",
+          "message": "action.left_hand_tracks[59]: 1 extreme outlier(s) (>10 std from mean)"
+        },
+        {
+          "severity": "WARN",
+          "message": "action.left_hand_tracks[62]: 1 extreme outlier(s) (>10 std from mean)"
+        },
+        {
+          "severity": "WARN",
+          "message": "action.right_hand_tracks[2]: 1 extreme outlier(s) (>10 std from mean)"
+        },
+        {
+          "severity": "WARN",
+          "message": "action.right_hand_tracks[14]: 1 extreme outlier(s) (>10 std from mean)"
+        },
+        {
+          "severity": "WARN",
+          "message": "action.right_hand_tracks[17]: 1 extreme outlier(s) (>10 std from mean)"
+        },
+        {
+          "severity": "WARN",
+          "message": "action.right_hand_tracks[20]: 1 extreme outlier(s) (>10 std from mean)"
+        },
+        {
+          "severity": "WARN",
+          "message": "action.right_hand_tracks[23]: 1 extreme outlier(s) (>10 std from mean)"
+        },
+        {
+          "severity": "WARN",
+          "message": "action.right_hand_tracks[26]: 1 extreme outlier(s) (>10 std from mean)"
+        },
+        {
+          "severity": "WARN",
+          "message": "action.right_hand_tracks[29]: 1 extreme outlier(s) (>10 std from mean)"
+        },
+        {
+          "severity": "WARN",
+          "message": "action.right_hand_tracks[32]: 1 extreme outlier(s) (>10 std from mean)"
+        },
+        {
+          "severity": "WARN",
+          "message": "action.right_hand_tracks[35]: 1 extreme outlier(s) (>10 std from mean)"
+        },
+        {
+          "severity": "WARN",
+          "message": "action.right_hand_tracks[38]: 1 extreme outlier(s) (>10 std from mean)"
+        },
+        {
+          "severity": "WARN",
+          "message": "action.right_hand_tracks[41]: 1 extreme outlier(s) (>10 std from mean)"
+        },
+        {
+          "severity": "WARN",
+          "message": "action.right_hand_tracks[44]: 1 extreme outlier(s) (>10 std from mean)"
+        },
+        {
+          "severity": "WARN",
+          "message": "action.right_hand_tracks[47]: 1 extreme outlier(s) (>10 std from mean)"
+        },
+        {
+          "severity": "WARN",
+          "message": "action.right_hand_tracks[50]: 1 extreme outlier(s) (>10 std from mean)"
+        },
+        {
+          "severity": "WARN",
+          "message": "action.right_hand_tracks[53]: 1 extreme outlier(s) (>10 std from mean)"
+        },
+        {
+          "severity": "WARN",
+          "message": "action.right_hand_tracks[56]: 1 extreme outlier(s) (>10 std from mean)"
+        },
+        {
+          "severity": "WARN",
+          "message": "action.right_hand_tracks[59]: 1 extreme outlier(s) (>10 std from mean)"
+        },
+        {
+          "severity": "WARN",
+          "message": "action.right_hand_tracks[62]: 1 extreme outlier(s) (>10 std from mean)"
+        },
+        {
+          "severity": "WARN",
+          "message": "stats.json not found -- cannot compare computed vs stored statistics"
+        }
+      ]
+    },
+    {
+      "name": "Episode Health",
+      "severity": "PASS",
+      "messages": [
+        {
+          "severity": "PASS",
+          "message": "Episode lengths: min=3029, max=3029, mean=3029, median=3029, std=0.0"
+        },
+        {
+          "severity": "PASS",
+          "message": "Episode durations: min=101.1s, max=101.1s, mean=101.1s"
+        }
+      ]
+    },
+    {
+      "name": "Feature Consistency",
+      "severity": "PASS",
+      "messages": [
+        {
+          "severity": "PASS",
+          "message": "Only 1 episode loaded, cross-episode consistency check skipped"
+        }
+      ]
+    },
+    {
+      "name": "Training Readiness",
+      "severity": "WARN",
+      "messages": [
+        {
+          "severity": "PASS",
+          "message": "Action features found"
+        },
+        {
+          "severity": "PASS",
+          "message": "Image/video features found"
+        },
+        {
+          "severity": "WARN",
+          "message": "ACT (Action Chunking Transformer): no state features"
+        },
+        {
+          "severity": "WARN",
+          "message": "Diffusion (Diffusion Policy): no state features"
+        },
+        {
+          "severity": "WARN",
+          "message": "No stats.json -- normalization will need to be computed before training"
+        },
+        {
+          "severity": "WARN",
+          "message": "action.left_hand_tracks: 63 dimensions is unusually large -- verify this is correct"
+        }
+      ]
+    },
+    {
+      "name": "Anomaly Detection",
+      "severity": "WARN",
+      "messages": [
+        {
+          "severity": "WARN",
+          "message": "observation.left_hand_mano: 10 constant dimension(s) across ALL episodes: dim 48 (=0.0000), dim 49 (=0.0000), dim 50 (=0.0000), dim 51 (=0.0000), dim 52 (=0.0000) -- possible stuck sensor"
+        },
+        {
+          "severity": "WARN",
+          "message": "observation.right_hand_mano: 10 constant dimension(s) across ALL episodes: dim 48 (=0.0000), dim 49 (=0.0000), dim 50 (=0.0000), dim 51 (=0.0000), dim 52 (=0.0000) -- possible stuck sensor"
+        }
+      ]
+    },
+    {
+      "name": "Portability",
+      "severity": "PASS",
+      "messages": [
+        {
+          "severity": "PASS",
+          "message": "Dataset size: 61 MB"
+        }
+      ]
+    },
+    {
+      "name": "Per-Episode Summary",
+      "severity": "WARN",
+      "messages": [
+        {
+          "severity": "WARN",
+          "message": "1/1 episode(s) flagged"
+        },
+        {
+          "severity": "WARN",
+          "message": "Episode 0: 1 action jump(s) in action.left_hand_tracks; 1 action jump(s) in action.right_hand_tracks"
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "PASS": 4,
+    "WARN": 5,
+    "FAIL": 3
+  }
+}

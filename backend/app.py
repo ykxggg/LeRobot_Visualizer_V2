@@ -151,6 +151,7 @@ def health() -> JSONResponse:
 
 @app.post("/api/doctor")
 def run_doctor(req: DoctorRequest) -> JSONResponse:
+    logger.info(f"run_doctor req:{req}")
     if not (req.local_path or req.repo_id):
         raise HTTPException(status_code=400, detail="need local_path or repo_id")
 
