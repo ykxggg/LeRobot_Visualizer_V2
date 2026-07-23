@@ -147,6 +147,21 @@ export default {
       gridHelper.position.y = -0.05
       this.scene.add(gridHelper)
 
+      // 坐标轴箭头
+      const origin = new THREE.Vector3(0, -0.04, 0)
+      const length = 0.15
+      const headLength = 0.025
+      const headWidth = 0.015
+
+      const arrowX = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), origin, length, 0xff4444, headLength, headWidth)
+      this.scene.add(arrowX)
+
+      const arrowY = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), origin, length, 0x44ff44, headLength, headWidth)
+      this.scene.add(arrowY)
+
+      const arrowZ = new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), origin, length, 0x4488ff, headLength, headWidth)
+      this.scene.add(arrowZ)
+
       // 初始化关节点球体（左右手）
       this.initJointSpheres()
       this.initRightJointSpheres()

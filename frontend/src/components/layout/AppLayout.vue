@@ -66,16 +66,25 @@
                 @mousedown="startResizeBottom"
               ></div>
 
-              <!-- 右下面板：原始消息 -->
+              <!-- 右下面板：X-Z 平面投影 + 原始消息 -->
               <div
                 class="panel-json"
                 :style="{ width: bottomRightCollapsed ? '0px' : bottomRightRightWidth, display: bottomRightCollapsed ? 'none' : 'flex' }"
               >
-                <div class="panel-header">
-                  <span class="panel-title">原始消息</span>
-                  <el-button size="mini" icon="el-icon-s-unfold" circle @click="toggleBottomRight" />
+                <div class="panel-chart" style="flex: 1; overflow: hidden; border-right: none;">
+                  <div class="panel-header">
+                    <span class="panel-title">X-Z 平面投影</span>
+                  </div>
+                  <HandTrack2DChart />
                 </div>
-                <JsonPanel />
+                <div class="splitter-bar splitter-h"></div>
+                <div style="flex: 1; display: flex; flex-direction: column; overflow: hidden;">
+                  <div class="panel-header">
+                    <span class="panel-title">原始消息</span>
+                    <el-button size="mini" icon="el-icon-s-unfold" circle @click="toggleBottomRight" />
+                  </div>
+                  <JsonPanel />
+                </div>
               </div>
             </div>
           </div>
@@ -92,6 +101,7 @@
 import EpisodeList from '@/components/episode/EpisodeList.vue'
 import CameraView from '@/components/player/CameraView.vue'
 import HandTrackChart from '@/components/charts/HandTrackChart.vue'
+import HandTrack2DChart from '@/components/charts/HandTrack2DChart.vue'
 import ManChart from '@/components/charts/ManChart.vue'
 import JsonPanel from '@/components/panels/JsonPanel.vue'
 import PlaybackControls from '@/components/player/PlaybackControls.vue'
@@ -103,6 +113,7 @@ export default {
     EpisodeList,
     CameraView,
     HandTrackChart,
+    HandTrack2DChart,
     ManChart,
     JsonPanel,
     PlaybackControls

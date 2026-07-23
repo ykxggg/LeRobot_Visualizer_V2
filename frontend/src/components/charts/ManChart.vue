@@ -59,6 +59,18 @@ function mat4Transform44(m, v4) {
   return out
 }
 
+function quatToRotMat(q) {
+  const x = q[0], y = q[1], z = q[2], w = q[3]
+  const x2 = x * x, y2 = y * y, z2 = z * z
+  const xy = x * y, xz = x * z, xw = x * w
+  const yz = y * z, yw = y * w, zw = z * w
+  return [
+    1 - 2 * (y2 + z2), 2 * (xy - zw), 2 * (xz + yw),
+    2 * (xy + zw), 1 - 2 * (x2 + z2), 2 * (yz - xw),
+    2 * (xz - yw), 2 * (yz + xw), 1 - 2 * (x2 + y2),
+  ]
+}
+
 export default {
   name: 'ManChart',
   data() {
@@ -118,6 +130,19 @@ export default {
 
     getRightMano(frameIndex) {
       return this.getManoData(frameIndex, 'observation.right_hand_mano')
+    },
+
+    getCameraData(frameIndex) {
+      if (this.currentEpisodeId === null || this.currentEpisodeId === undefined) return null
+      const frames = getEpisodeFrames(this.currentEpisodeId)
+      if (!frames || !frames[frameIndex]) return null
+      const posArr = frames[frameIndex]['base_0_camera/position']
+      const quatArr = frames[frameIndex]['base_0_camera/quaternion_xyzw']
+      if (!posArr || posArr.length < 4 || !quatArr || quatArr.length < 5) return null
+      return {
+        position: [posArr[1], posArr[2], posArr[3]],
+        quaternion: [quatArr[1], quatArr[2], quatArr[3], quatArr[4]],
+      }
     },
 
     async loadModel() {
@@ -222,7 +247,6 @@ export default {
 
     updateManoPose() {
       if (!this.isInitialized || !this.modelData || !this.mesh) return
-
       const frameIndex = this.currentFrameIndex
       if (frameIndex === this.lastFrameIndex) return
       this.lastFrameIndex = frameIndex
@@ -243,6 +267,7 @@ export default {
       const handPose = mano.slice(3, 48)
       const betas = mano.slice(48, 58)
       const transl = mano.slice(58, 61)
+      const camera = this.getCameraData(frameIndex)
 
       const { v_template, shapedirs, J_regressor, weights, posedirs, kintree_table } = this.modelData
 
@@ -398,9 +423,20 @@ export default {
           fz += w * (M[8] * vh[0] + M[9] * vh[1] + M[10] * vh[2] + M[11])
         }
 
-        pos[b] = fx + transl[0]
-        pos[b + 1] = fy + transl[1]
-        pos[b + 2] = fz + transl[2]
+        let wx = fx + transl[0]
+        let wy = fy + transl[1]
+        let wz = fz + transl[2]
+
+        if (camera) {
+          const R = quatToRotMat(camera.quaternion)
+          pos[b] = R[0] * wx + R[1] * wy + R[2] * wz + camera.position[0]
+          pos[b + 1] = R[3] * wx + R[4] * wy + R[5] * wz + camera.position[1]
+          pos[b + 2] = R[6] * wx + R[7] * wy + R[8] * wz + camera.position[2]
+        } else {
+          pos[b] = wx
+          pos[b + 1] = wy
+          pos[b + 2] = wz
+        }
       }
 
       posAttr.needsUpdate = true
