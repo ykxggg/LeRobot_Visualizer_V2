@@ -2,7 +2,7 @@
   <div class="hand-track-chart">
     <div ref="containerRef" class="three-container"></div>
     <div class="info-overlay">
-      <span class="info-text">帧: {{ displayFrame }} | 左手(暖色) · 右手(冷色) 指尖追踪</span>
+      <span class="info-text">帧: {{ displayFrame }} | 左手(暖色) · 右手(冷色)</span>
       <span class="info-hint">拖拽旋转 · 滚轮缩放</span>
     </div>
   </div>

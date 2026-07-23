@@ -80,8 +80,11 @@ export default {
       renderer: null,
       controls: null,
       modelData: null,
+      rightModelData: null,
       mesh: null,
       geometry: null,
+      rightMesh: null,
+      rightGeometry: null,
       displayFrame: 0,
       animationId: null,
       isInitialized: false,
@@ -102,6 +105,7 @@ export default {
     this.$nextTick(() => {
       this.initThree()
       this.buildMesh()
+      this.buildRightMesh()
       this.updateManoPose()
     })
   },
@@ -114,6 +118,10 @@ export default {
     }
     if (this.controls) {
       this.controls.dispose()
+    }
+    if (this.rightMesh) {
+      this.rightMesh.geometry.dispose()
+      this.rightMesh.material.dispose()
     }
   },
   methods: {
@@ -147,10 +155,15 @@ export default {
 
     async loadModel() {
       try {
-        const url = new URL('../../assets/model/MANO_LEFT.json', import.meta.url)
-        const resp = await fetch(url)
-        if (!resp.ok) throw new Error(`HTTP ${resp.status}`)
-        this.modelData = await resp.json()
+        const leftUrl = new URL('../../assets/model/MANO_LEFT.json', import.meta.url)
+        const leftResp = await fetch(leftUrl)
+        if (!leftResp.ok) throw new Error(`HTTP ${leftResp.status}`)
+        this.modelData = await leftResp.json()
+
+        const rightUrl = new URL('../../assets/model/MANO_RIGHT.json', import.meta.url)
+        const rightResp = await fetch(rightUrl)
+        if (!rightResp.ok) throw new Error(`HTTP ${rightResp.status}`)
+        this.rightModelData = await rightResp.json()
       } catch (e) {
         console.warn('[ManChart] Failed to load MANO model:', e)
       }
@@ -270,8 +283,39 @@ export default {
       this.scene.add(this.mesh)
     },
 
+    buildRightMesh() {
+      if (!this.rightModelData) return
+      const { v_template, f } = this.rightModelData
+      const faceIndices = []
+      for (const tri of f) {
+        faceIndices.push(tri[0], tri[1], tri[2])
+      }
+
+      const vNum = v_template.length
+      const flatPos = new Float32Array(vNum * 3)
+      for (let i = 0; i < vNum; i++) {
+        flatPos[i * 3] = v_template[i][0]
+        flatPos[i * 3 + 1] = v_template[i][1]
+        flatPos[i * 3 + 2] = v_template[i][2]
+      }
+
+      this.rightGeometry = new THREE.BufferGeometry()
+      this.rightGeometry.setAttribute('position', new THREE.BufferAttribute(flatPos, 3))
+      this.rightGeometry.setIndex(faceIndices)
+      this.rightGeometry.computeVertexNormals()
+
+      const material = new THREE.MeshPhongMaterial({
+        color: 0xc8d8f0,
+        specular: 0x555555,
+        shininess: 30,
+        side: THREE.DoubleSide,
+      })
+      this.rightMesh = new THREE.Mesh(this.rightGeometry, material)
+      this.scene.add(this.rightMesh)
+    },
+
     updateManoPose() {
-      if (!this.isInitialized || !this.modelData || !this.mesh) return
+      if (!this.isInitialized) return
       const frameIndex = this.currentFrameIndex
       if (frameIndex === this.lastFrameIndex) return
       this.lastFrameIndex = frameIndex
@@ -279,22 +323,30 @@ export default {
 
       const leftMano = this.getLeftMano(frameIndex)
       const rightMano = this.getRightMano(frameIndex)
-      const mano = leftMano || rightMano
+      const camera = this.getCameraData(frameIndex)
 
-      if (!mano || mano.length < 61) {
+      if (leftMano && leftMano.length >= 61 && this.modelData && this.mesh) {
+        this.applyManoPose(leftMano, this.modelData, this.mesh, this.geometry, camera)
+        this.mesh.visible = true
+      } else if (this.mesh) {
         this.mesh.visible = false
-        return
       }
 
-      this.mesh.visible = true
+      if (rightMano && rightMano.length >= 61 && this.rightModelData && this.rightMesh) {
+        this.applyManoPose(rightMano, this.rightModelData, this.rightMesh, this.rightGeometry, camera)
+        this.rightMesh.visible = true
+      } else if (this.rightMesh) {
+        this.rightMesh.visible = false
+      }
+    },
 
+    applyManoPose(mano, modelData, mesh, geometry, camera) {
       const globalOrient = mano.slice(0, 3)
       const handPose = mano.slice(3, 48)
       const betas = mano.slice(48, 58)
       const transl = mano.slice(58, 61)
-      const camera = this.getCameraData(frameIndex)
 
-      const { v_template, shapedirs, J_regressor, weights, posedirs, kintree_table } = this.modelData
+      const { v_template, shapedirs, J_regressor, weights, posedirs, kintree_table } = modelData
 
       const vNum = v_template.length
       const numJoints = 16
@@ -430,7 +482,7 @@ export default {
       }
 
       // 6. Blend skinning
-      const posAttr = this.geometry.attributes.position
+      const posAttr = geometry.attributes.position
       const pos = posAttr.array
 
       for (let v = 0; v < vNum; v++) {
@@ -465,7 +517,7 @@ export default {
       }
 
       posAttr.needsUpdate = true
-      this.geometry.computeVertexNormals()
+      geometry.computeVertexNormals()
     },
 
     animate() {

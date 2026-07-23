@@ -25,8 +25,8 @@
       </div>
     </div>
     <div class="info-overlay">
-      <span class="info-text">帧: {{ displayFrame }} | X-Y 平面投影 (Y↑ X←)</span>
-      <span class="info-hint">左手(暖色) · 右手(冷色)</span>
+      <span class="info-text">帧: {{ displayFrame }} | 左手(暖色) · 右手(冷色)</span>
+      <!-- <span class="info-hint">左手(暖色) · 右手(冷色)</span> -->
     </div>
   </div>
 </template>
@@ -225,11 +225,12 @@ export default {
 
       ctx.font = '11px sans-serif'
       ctx.textAlign = 'center'
-      ctx.textBaseline = 'top'
+      ctx.textBaseline = 'bottom'
       ctx.fillStyle = '#ff6b6b'
-      ctx.fillText('X \u2192', margin + 12, cy + 4)
+      ctx.fillText('X \u2192', w - margin - 12, cy + 4)
       ctx.fillStyle = '#44ff44'
-      ctx.fillText('Y \u2193', cx + 4, margin + 2)
+      ctx.textBaseline = 'top'
+      ctx.fillText('Y \u2193', cx + 4, h - margin - 2)
     },
 
     drawHand(ctx, tracks, scale, cx, cy, colors, boneColor, radius) {

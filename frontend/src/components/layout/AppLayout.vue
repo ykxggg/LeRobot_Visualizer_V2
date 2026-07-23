@@ -73,7 +73,7 @@
               >
                 <div class="panel-chart" style="flex: 1; overflow: hidden; border-right: none;">
                   <div class="panel-header">
-                    <span class="panel-title">X-Z 平面投影</span>
+                    <span class="panel-title">2D X-Z 投影手部追踪</span>
                   </div>
                   <HandTrack2DChart />
                 </div>
