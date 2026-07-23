@@ -39,13 +39,24 @@
           <!-- 右下：折线图 + JSON 的左右布局 -->
           <div class="panel-bottom" :style="{ height: topCollapsed ? '100%' : `calc(100% - ${topHeight})` }">
             <div class="split-horizontal" style="height: 100%">
-              <!-- 左下面板：折线图 -->
-              <div class="panel-chart" :style="{ width: bottomRightCollapsed ? '100%' : bottomRightLeftWidth }">
-                <div class="panel-header">
-                  <span class="panel-title">折线图</span>
-                  <el-button size="mini" icon="el-icon-s-fold" circle @click="toggleBottomRight" />
+              <!-- 左下面板：3D 手部追踪 + MANO 手部模型 -->
+              <div class="panel-bottom-left" :style="{ width: bottomRightCollapsed ? '100%' : bottomRightLeftWidth }">
+                <div class="panel-chart" style="flex: 1; overflow: hidden;">
+                  <div class="panel-header">
+                    <span class="panel-title">3D 手部追踪</span>
+                  </div>
+                  <HandTrackChart />
                 </div>
-                <JointChart />
+
+                <div class="splitter-bar splitter-h"></div>
+
+                <div class="panel-chart" style="flex: 1; overflow: hidden;">
+                  <div class="panel-header">
+                    <span class="panel-title">MANO 手部模型</span>
+                    <el-button size="mini" icon="el-icon-s-fold" circle @click="toggleBottomRight" />
+                  </div>
+                  <ManChart />
+                </div>
               </div>
 
               <!-- 拖拽分隔条 -->
@@ -80,7 +91,8 @@
 <script>
 import EpisodeList from '@/components/episode/EpisodeList.vue'
 import CameraView from '@/components/player/CameraView.vue'
-import JointChart from '@/components/charts/JointChart.vue'
+import HandTrackChart from '@/components/charts/HandTrackChart.vue'
+import ManChart from '@/components/charts/ManChart.vue'
 import JsonPanel from '@/components/panels/JsonPanel.vue'
 import PlaybackControls from '@/components/player/PlaybackControls.vue'
 import { mapState, mapMutations, mapActions } from 'vuex'
@@ -90,7 +102,8 @@ export default {
   components: {
     EpisodeList,
     CameraView,
-    JointChart,
+    HandTrackChart,
+    ManChart,
     JsonPanel,
     PlaybackControls
   },
@@ -290,6 +303,13 @@ export default {
   flex: 1;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
+}
+
+.panel-bottom-left {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
   overflow: hidden;
 }
 
