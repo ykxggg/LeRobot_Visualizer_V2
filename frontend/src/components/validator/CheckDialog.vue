@@ -187,7 +187,21 @@ export default {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  overflow: hidden;
+  overflow-y: auto;
+  padding-right: 6px;
+}
+
+.check-dialog-body::-webkit-scrollbar {
+  width: 6px;
+}
+
+.check-dialog-body::-webkit-scrollbar-thumb {
+  background: #dcdfe6;
+  border-radius: 3px;
+}
+
+.check-dialog-body::-webkit-scrollbar-thumb:hover {
+  background: #c0c4cc;
 }
 
 /* ---- 报告头部 ---- */
@@ -262,21 +276,9 @@ export default {
 
 /* ---- 检查项列表 ---- */
 .checks-list {
-  flex: 1;
   display: flex;
   flex-direction: column;
   gap: 6px;
-  overflow-y: auto;
-  padding-right: 4px;
-}
-
-.checks-list::-webkit-scrollbar {
-  width: 4px;
-}
-
-.checks-list::-webkit-scrollbar-thumb {
-  background: #dcdfe6;
-  border-radius: 2px;
 }
 
 /* ---- 检查项卡片 ---- */
