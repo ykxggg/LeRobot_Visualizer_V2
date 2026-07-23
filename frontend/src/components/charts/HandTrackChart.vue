@@ -116,7 +116,7 @@ export default {
       this.scene.background = new THREE.Color(0x1a1a2e)
 
       this.camera = new THREE.PerspectiveCamera(50, width / height, 0.01, 10)
-      this.camera.position.set(0.6, -0.3, 0.8)
+      this.camera.position.set(0.6, 0.3, 0.8)
       this.camera.lookAt(0, 0, 0)
 
       this.renderer = new THREE.WebGLRenderer({ antialias: true })
@@ -127,7 +127,7 @@ export default {
       this.controls = new OrbitControls(this.camera, this.renderer.domElement)
       this.controls.enableDamping = true
       this.controls.dampingFactor = 0.1
-      this.controls.target.set(0, 0, 0.15)
+      this.controls.target.set(0, 0, -0.15)
       this.controls.update()
 
       // 环境光 + 双方向光，保证手部立体感
@@ -144,7 +144,7 @@ export default {
 
       // 地面网格参考
       const gridHelper = new THREE.GridHelper(0.6, 12, 0x444466, 0x333355)
-      gridHelper.position.y = -0.05
+      gridHelper.position.y = -0.15
       this.scene.add(gridHelper)
 
       // 坐标轴箭头
@@ -156,10 +156,10 @@ export default {
       const arrowX = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), origin, length, 0xff4444, headLength, headWidth)
       this.scene.add(arrowX)
 
-      const arrowY = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), origin, length, 0x44ff44, headLength, headWidth)
+      const arrowY = new THREE.ArrowHelper(new THREE.Vector3(0, -1, 0), origin, length, 0x44ff44, headLength, headWidth)
       this.scene.add(arrowY)
 
-      const arrowZ = new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), origin, length, 0x4488ff, headLength, headWidth)
+      const arrowZ = new THREE.ArrowHelper(new THREE.Vector3(0, 0, -1), origin, length, 0x4488ff, headLength, headWidth)
       this.scene.add(arrowZ)
 
       const makeLabel = (text, color, pos) => {
@@ -181,8 +181,8 @@ export default {
       }
 
       const tipX = new THREE.Vector3(length + 0.02, -0.04, 0)
-      const tipY = new THREE.Vector3(0, -0.04 + length + 0.02, 0)
-      const tipZ = new THREE.Vector3(0, -0.04, length + 0.02)
+      const tipY = new THREE.Vector3(0, -0.04 - length - 0.02, 0)
+      const tipZ = new THREE.Vector3(0, -0.04, -(length + 0.02))
       makeLabel('X', '#ff4444', tipX)
       makeLabel('Y', '#44ff44', tipY)
       makeLabel('Z', '#4488ff', tipZ)
@@ -320,7 +320,7 @@ export default {
       const positions = []
       for (let k = 0; k < 21; k++) {
         const idx = 1 + k * 3
-        positions.push(new THREE.Vector3(tracks[idx], tracks[idx + 1], tracks[idx + 2]))
+        positions.push(new THREE.Vector3(tracks[idx], -tracks[idx + 1], -tracks[idx + 2]))
       }
 
       for (let i = 0; i < 21; i++) {

@@ -167,7 +167,7 @@ export default {
       this.scene.background = new THREE.Color(0x1a1a2e)
 
       this.camera = new THREE.PerspectiveCamera(50, width / height, 0.01, 10)
-      this.camera.position.set(0.5, -0.1, 0.5)
+      this.camera.position.set(0.5, 0.1, 0.5)
       this.camera.lookAt(0, 0.05, 0)
 
       this.renderer = new THREE.WebGLRenderer({ antialias: true })
@@ -178,7 +178,7 @@ export default {
       this.controls = new OrbitControls(this.camera, this.renderer.domElement)
       this.controls.enableDamping = true
       this.controls.dampingFactor = 0.1
-      this.controls.target.set(0, 0.05, 0)
+      this.controls.target.set(0, -0.05, 0)
       this.controls.update()
 
       const ambientLight = new THREE.AmbientLight(0xffffff, 0.7)
@@ -193,7 +193,7 @@ export default {
       this.scene.add(dirLight2)
 
       const gridHelper = new THREE.GridHelper(0.3, 8, 0x444466, 0x333355)
-      gridHelper.position.y = -0.05
+      gridHelper.position.y = -0.15
       this.scene.add(gridHelper)
 
       const origin = new THREE.Vector3(0, -0.04, 0)
@@ -204,10 +204,10 @@ export default {
       const arrowX = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), origin, length, 0xff4444, headLength, headWidth)
       this.scene.add(arrowX)
 
-      const arrowY = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), origin, length, 0x44ff44, headLength, headWidth)
+      const arrowY = new THREE.ArrowHelper(new THREE.Vector3(0, -1, 0), origin, length, 0x44ff44, headLength, headWidth)
       this.scene.add(arrowY)
 
-      const arrowZ = new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), origin, length, 0x4488ff, headLength, headWidth)
+      const arrowZ = new THREE.ArrowHelper(new THREE.Vector3(0, 0, -1), origin, length, 0x4488ff, headLength, headWidth)
       this.scene.add(arrowZ)
 
       const makeLabel = (text, color, pos) => {
@@ -229,8 +229,8 @@ export default {
       }
 
       const tipX = new THREE.Vector3(length + 0.02, -0.04, 0)
-      const tipY = new THREE.Vector3(0, -0.04 + length + 0.02, 0)
-      const tipZ = new THREE.Vector3(0, -0.04, length + 0.02)
+      const tipY = new THREE.Vector3(0, -0.04 - length - 0.02, 0)
+      const tipZ = new THREE.Vector3(0, -0.04, -(length + 0.02))
       makeLabel('X', '#ff4444', tipX)
       makeLabel('Y', '#44ff44', tipY)
       makeLabel('Z', '#4488ff', tipZ)
@@ -455,12 +455,12 @@ export default {
         if (camera) {
           const R = quatToRotMat(camera.quaternion)
           pos[b] = R[0] * wx + R[1] * wy + R[2] * wz + camera.position[0]
-          pos[b + 1] = R[3] * wx + R[4] * wy + R[5] * wz + camera.position[1]
-          pos[b + 2] = R[6] * wx + R[7] * wy + R[8] * wz + camera.position[2]
+          pos[b + 1] = -(R[3] * wx + R[4] * wy + R[5] * wz + camera.position[1])
+          pos[b + 2] = -(R[6] * wx + R[7] * wy + R[8] * wz + camera.position[2])
         } else {
           pos[b] = wx
-          pos[b + 1] = wy
-          pos[b + 2] = wz
+          pos[b + 1] = -wy
+          pos[b + 2] = -wz
         }
       }
 
